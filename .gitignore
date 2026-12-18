@@ -1,0 +1,29 @@
+# Dependencies & build
+node_modules/
+dist/
+.wrangler/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.mcp.json
+
+# Local DB & uploads
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+
+# Spreadsheets (block accidental real PII commits; allow synthetic dummy sample_data only)
+*.xlsx
+*.xls
+*.csv
+!DB/sample_data/*.xlsx
+
+# OS / Editor / Logs
+.DS_Store
+Thumbs.db
+*.log
