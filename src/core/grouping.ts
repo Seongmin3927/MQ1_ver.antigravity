@@ -11,14 +11,13 @@ import type {
 } from "./types.ts";
 
 export const DEFAULT_WEIGHTS: GroupingWeights = {
-  size: 1.0,
-  gender: 1.0,
-  att: 1.0,
-  age: 1.0,
-  prev: 1.0,
+  size: 100.0,
+  att: 0.25,
+  tier: 18.0,
+  gender: 28.0,
+  age: 4.5,
+  prev: 1.4,
 };
-
-const EPS = 1e-9;
 
 export function attendanceTier(
   rate: number | null | undefined,
@@ -151,15 +150,11 @@ class Problem {
   readonly genders: Gender[];
   readonly ages: Array<number | null>;
   readonly atts: Array<number | null>;
+  readonly scores: number[];
+  readonly tiers: number[]; // 0: 상, 1: 중, 2: 하, 3: 0%
   readonly adj: Array<Set<number>>;
   readonly numPrevPairs: number;
-  readonly varAgeScale: number;
-  readonly varAttScale: number;
-  readonly genderScale: number;
-  readonly meanSize: number;
-  readonly sizeScale: number;
-  readonly prevScale: number;
-  readonly w: GroupingWeights;
+  readonly w: Required<GroupingWeights>;
 
   constructor(
     members: GroupingMember[],
@@ -174,6 +169,15 @@ class Problem {
     this.genders = new Array<Gender>(this.n);
     this.ages = new Array<number | null>(this.n);
     this.atts = new Array<number | null>(this.n);
+    this.scores = new Array<number>(this.n);
+    this.tiers = new Array<number>(this.n);
+
+    const tierIndexMap: Record<"상" | "중" | "하" | "0%", number> = {
+      상: 0,
+      중: 1,
+      하: 2,
+      "0%": 3,
+    };
 
     const nameToIdx = new Map<string, number>();
     for (let i = 0; i < this.n; i++) {
@@ -182,7 +186,12 @@ class Problem {
       this.names[i] = nm;
       this.genders[i] = m.gender === "M" || m.gender === "F" ? m.gender : null;
       this.ages[i] = asNumber(m.age);
-      this.atts[i] = selectAttendanceRate(m, criteria);
+      const rate = selectAttendanceRate(m, criteria);
+      this.atts[i] = rate;
+      const isCustom = Boolean((m as { is_custom?: boolean | number }).is_custom);
+      const tierInfo = attendanceTier(rate, isCustom);
+      this.scores[i] = tierInfo.score;
+      this.tiers[i] = tierIndexMap[tierInfo.tier];
       if (!nameToIdx.has(nm)) {
         nameToIdx.set(nm, i);
       }
@@ -211,37 +220,14 @@ class Problem {
     }
     this.numPrevPairs = numPairs;
 
-    const knownAges: number[] = [];
-    const knownAtts: number[] = [];
-    let maleCount = 0;
-    let genderCount = 0;
-    for (let i = 0; i < this.n; i++) {
-      const age = this.ages[i];
-      if (age !== null) {
-        knownAges.push(age);
-      }
-      const att = this.atts[i];
-      if (att !== null) {
-        knownAtts.push(att);
-      }
-      const gd = this.genders[i];
-      if (gd !== null) {
-        genderCount += 1;
-        if (gd === "M") {
-          maleCount += 1;
-        }
-      }
-    }
-
-    this.varAgeScale = popVar(knownAges) + EPS;
-    this.varAttScale = popVar(knownAtts) + EPS;
-    const pMale = genderCount > 0 ? maleCount / genderCount : 0.0;
-    this.genderScale = pMale * (1.0 - pMale) + EPS;
-    this.meanSize = this.n / this.k;
-    this.sizeScale = this.meanSize * this.meanSize + EPS;
-    this.prevScale = this.numPrevPairs + EPS;
-
-    this.w = { ...DEFAULT_WEIGHTS };
+    this.w = {
+      size: DEFAULT_WEIGHTS.size,
+      gender: DEFAULT_WEIGHTS.gender,
+      att: DEFAULT_WEIGHTS.att,
+      tier: DEFAULT_WEIGHTS.tier ?? 18.0,
+      age: DEFAULT_WEIGHTS.age,
+      prev: DEFAULT_WEIGHTS.prev,
+    };
     if (weights) {
       if (weights.size !== undefined && Number.isFinite(weights.size)) {
         this.w.size = Number(weights.size);
@@ -251,6 +237,9 @@ class Problem {
       }
       if (weights.att !== undefined && Number.isFinite(weights.att)) {
         this.w.att = Number(weights.att);
+      }
+      if (weights.tier !== undefined && Number.isFinite(weights.tier)) {
+        this.w.tier = Number(weights.tier);
       }
       if (weights.age !== undefined && Number.isFinite(weights.age)) {
         this.w.age = Number(weights.age);
@@ -284,70 +273,76 @@ class Problem {
   } {
     const k = this.k;
     const gsize = new Array<number>(k).fill(0);
-    const attSum = new Array<number>(k).fill(0.0);
-    const attCnt = new Array<number>(k).fill(0);
+    const scoreSum = new Array<number>(k).fill(0.0);
     const ageSum = new Array<number>(k).fill(0.0);
     const ageCnt = new Array<number>(k).fill(0);
-    const male = new Array<number>(k).fill(0);
-    const gcnt = new Array<number>(k).fill(0);
+    const maleCounts = new Array<number>(k).fill(0);
+    const femaleCounts = new Array<number>(k).fill(0);
+    const tierCounts = [
+      new Array<number>(k).fill(0),
+      new Array<number>(k).fill(0),
+      new Array<number>(k).fill(0),
+      new Array<number>(k).fill(0),
+    ];
 
     for (let i = 0; i < this.n; i++) {
       const g = assign[i];
       gsize[g] += 1;
-      const a = this.atts[i];
-      if (a !== null) {
-        attSum[g] += a;
-        attCnt[g] += 1;
-      }
+      scoreSum[g] += this.scores[i];
+      tierCounts[this.tiers[i]][g] += 1;
       const ag = this.ages[i];
       if (ag !== null) {
         ageSum[g] += ag;
         ageCnt[g] += 1;
       }
       const gd = this.genders[i];
-      if (gd !== null) {
-        gcnt[g] += 1;
-        if (gd === "M") {
-          male[g] += 1;
-        }
+      if (gd === "M") {
+        maleCounts[g] += 1;
+      } else if (gd === "F") {
+        femaleCounts[g] += 1;
       }
     }
 
-    const sizeTerm = popVar(gsize) / this.sizeScale;
+    const sizeTerm = k > 1 ? popVar(gsize) : 0.0;
 
-    const attMeans: number[] = [];
+    const scoreMeans: number[] = [];
     const ageMeans: number[] = [];
-    const gfracs: number[] = [];
     for (let g = 0; g < k; g++) {
-      if (attCnt[g] > 0) {
-        attMeans.push(attSum[g] / attCnt[g]);
+      if (gsize[g] > 0) {
+        scoreMeans.push(scoreSum[g] / gsize[g]);
       }
       if (ageCnt[g] > 0) {
         ageMeans.push(ageSum[g] / ageCnt[g]);
       }
-      if (gcnt[g] > 0) {
-        gfracs.push(male[g] / gcnt[g]);
-      }
     }
 
-    const attTerm = attMeans.length > 1 ? popVar(attMeans) / this.varAttScale : 0.0;
-    const ageTerm = ageMeans.length > 1 ? popVar(ageMeans) / this.varAgeScale : 0.0;
-    const genderTerm = gfracs.length > 1 ? popVar(gfracs) / this.genderScale : 0.0;
+    const attTerm = scoreMeans.length > 1 ? popVar(scoreMeans) : 0.0;
+    const tierTerm =
+      k > 1
+        ? popVar(tierCounts[0]) +
+          popVar(tierCounts[1]) +
+          popVar(tierCounts[2]) +
+          popVar(tierCounts[3])
+        : 0.0;
+    const genderTerm = k > 1 ? popVar(maleCounts) + popVar(femaleCounts) : 0.0;
+    const ageTerm = ageMeans.length > 1 ? popVar(ageMeans) : 0.0;
     const prevTogether = this.countPrevTogether(assign);
-    const prevTerm = prevTogether / this.prevScale;
+    const prevTerm = prevTogether;
 
     const breakdown: CostBreakdown = {
       size: sizeTerm,
       gender: genderTerm,
       att: attTerm,
+      tier: tierTerm,
       age: ageTerm,
       prev: prevTerm,
     };
     const w = this.w;
     const cost =
       w.size * sizeTerm +
-      w.gender * genderTerm +
       w.att * attTerm +
+      w.tier * tierTerm +
+      w.gender * genderTerm +
       w.age * ageTerm +
       w.prev * prevTerm;
 
@@ -358,15 +353,13 @@ class Problem {
 class MeanVar {
   readonly sum: number[];
   readonly cnt: number[];
-  readonly scale: number;
   S1 = 0.0;
   S2 = 0.0;
   G = 0;
 
-  constructor(k: number, scale: number) {
+  constructor(k: number) {
     this.sum = new Array<number>(k).fill(0.0);
     this.cnt = new Array<number>(k).fill(0);
-    this.scale = scale;
   }
 
   update(g: number, dsum: number, dcnt: number): void {
@@ -402,16 +395,18 @@ class MeanVar {
     if (varVal < 0.0) {
       varVal = 0.0;
     }
-    return varVal / this.scale;
+    return varVal;
   }
 }
 
 class Searcher {
   readonly p: Problem;
   readonly assign: number[];
-  readonly gender: MeanVar;
   readonly att: MeanVar;
   readonly age: MeanVar;
+  readonly maleCounts: number[];
+  readonly femaleCounts: number[];
+  readonly tierCounts: number[][];
   readonly sizeTerm: number;
   prevTogether: number;
 
@@ -419,28 +414,35 @@ class Searcher {
     this.p = problem;
     this.assign = [...assign];
     const k = problem.k;
-    this.gender = new MeanVar(k, problem.genderScale);
-    this.att = new MeanVar(k, problem.varAttScale);
-    this.age = new MeanVar(k, problem.varAgeScale);
+    this.att = new MeanVar(k);
+    this.age = new MeanVar(k);
+    this.maleCounts = new Array<number>(k).fill(0);
+    this.femaleCounts = new Array<number>(k).fill(0);
+    this.tierCounts = [
+      new Array<number>(k).fill(0),
+      new Array<number>(k).fill(0),
+      new Array<number>(k).fill(0),
+      new Array<number>(k).fill(0),
+    ];
     const gsize = new Array<number>(k).fill(0);
     for (let i = 0; i < this.assign.length; i++) {
       const g = this.assign[i];
       gsize[g] += 1;
       this.apply(i, g, 1);
     }
-    this.sizeTerm = popVar(gsize) / problem.sizeScale;
+    this.sizeTerm = k > 1 ? popVar(gsize) : 0.0;
     this.prevTogether = problem.countPrevTogether(this.assign);
   }
 
   private apply(i: number, g: number, s: number): void {
     const gd = this.p.genders[i];
-    if (gd !== null) {
-      this.gender.update(g, gd === "M" ? s : 0.0, s);
+    if (gd === "M") {
+      this.maleCounts[g] += s;
+    } else if (gd === "F") {
+      this.femaleCounts[g] += s;
     }
-    const a = this.p.atts[i];
-    if (a !== null) {
-      this.att.update(g, s * a, s);
-    }
+    this.att.update(g, s * this.p.scores[i], s);
+    this.tierCounts[this.p.tiers[i]][g] += s;
     const ag = this.p.ages[i];
     if (ag !== null) {
       this.age.update(g, s * ag, s);
@@ -450,13 +452,22 @@ class Searcher {
   cost(): number {
     const p = this.p;
     const w = p.w;
-    const prevTerm = this.prevTogether / p.prevScale;
+    const k = p.k;
+    const genderTerm = k > 1 ? popVar(this.maleCounts) + popVar(this.femaleCounts) : 0.0;
+    const tierTerm =
+      k > 1
+        ? popVar(this.tierCounts[0]) +
+          popVar(this.tierCounts[1]) +
+          popVar(this.tierCounts[2]) +
+          popVar(this.tierCounts[3])
+        : 0.0;
     return (
       w.size * this.sizeTerm +
-      w.gender * this.gender.term() +
       w.att * this.att.term() +
+      w.tier * tierTerm +
+      w.gender * genderTerm +
       w.age * this.age.term() +
-      w.prev * prevTerm
+      w.prev * this.prevTogether
     );
   }
 

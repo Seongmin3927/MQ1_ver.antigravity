@@ -22,6 +22,7 @@ import {
   onRequestDelete as groupingDelete,
 } from "../functions/api/groupings/[id].ts";
 import { onRequestPost as appsScriptPost } from "../functions/api/integrations/apps-script.ts";
+import { onRequestPost as resetPost } from "../functions/api/reset.ts";
 
 const PUBLIC_DIR = path.resolve(process.cwd(), "public");
 const PORT = Number(process.env.PORT || 8788);
@@ -99,6 +100,8 @@ async function dispatchApi(request: Request, env: Env): Promise<Response> {
     handler = groupingsAutoPost;
   } else if (pathname === "/api/integrations/apps-script" && method === "POST") {
     handler = appsScriptPost;
+  } else if (pathname === "/api/reset" && method === "POST") {
+    handler = resetPost;
   } else if (pathname.startsWith("/api/groupings/")) {
     const id = decodeURIComponent(pathname.slice("/api/groupings/".length));
     if (id && !id.includes("/")) {

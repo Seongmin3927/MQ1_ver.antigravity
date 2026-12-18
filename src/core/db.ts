@@ -936,3 +936,23 @@ export async function buildPrevPairsFromDb(
 
   return pairs;
 }
+
+export async function resetAllData(
+  db: D1Database
+): Promise<{ deletedMembers: number; deletedGroupings: number }> {
+  const [memCountRow, grpCountRow] = await Promise.all([
+    db.prepare("SELECT COUNT(*) AS cnt FROM members").bind().first<{ cnt: number }>(),
+    db.prepare("SELECT COUNT(*) AS cnt FROM groupings").bind().first<{ cnt: number }>(),
+  ]);
+
+  await db.batch([
+    db.prepare("DELETE FROM grouping_assignments").bind(),
+    db.prepare("DELETE FROM groupings").bind(),
+    db.prepare("DELETE FROM members").bind(),
+  ]);
+
+  return {
+    deletedMembers: memCountRow?.cnt ?? 0,
+    deletedGroupings: grpCountRow?.cnt ?? 0,
+  };
+}

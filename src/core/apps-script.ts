@@ -198,16 +198,15 @@ export function parseAppsScriptAttendancePayload(payload: unknown): {
   }
 
   const meetings = obj.meetings.map((m) => String(m ?? ""));
+  const numMeetings = meetings.length;
   const sundayIdx = meetings.findIndex((m) => m.replace(/\s+/g, "").includes(SUNDAY_WORSHIP));
 
   const accByName = new Map<
     string,
     {
       prev_group: string | null;
-      totalAttended: number;
-      totalHeld: number;
-      sundayAttended: number;
-      sundayHeld: number;
+      mAtt: number[];
+      mDen: number[];
     }
   >();
 
@@ -231,17 +230,13 @@ export function parseAppsScriptAttendancePayload(payload: unknown): {
       }
     }
 
-    let quarterTotalHeld = 0;
-    let quarterSundayHeld = 0;
-    const isSundayCol = new Array<boolean>(cols.length).fill(false);
+    const colMeetingIdx = new Array<number>(cols.length).fill(-1);
     for (let i = 0; i < cols.length; i++) {
       if (!heldMask[i]) continue;
-      quarterTotalHeld += 1;
       const colEntry = cols[i];
       const mIdx = Array.isArray(colEntry) ? Number(colEntry[2]) : -1;
-      if (sundayIdx !== -1 && mIdx === sundayIdx) {
-        isSundayCol[i] = true;
-        quarterSundayHeld += 1;
+      if (Number.isInteger(mIdx) && mIdx >= 0 && mIdx < numMeetings) {
+        colMeetingIdx[i] = mIdx;
       }
     }
 
@@ -256,10 +251,8 @@ export function parseAppsScriptAttendancePayload(payload: unknown): {
       if (!acc) {
         acc = {
           prev_group: null,
-          totalAttended: 0,
-          totalHeld: 0,
-          sundayAttended: 0,
-          sundayHeld: 0,
+          mAtt: new Array<number>(numMeetings).fill(0),
+          mDen: new Array<number>(numMeetings).fill(0),
         };
         accByName.set(name, acc);
       }
@@ -270,17 +263,13 @@ export function parseAppsScriptAttendancePayload(payload: unknown): {
         acc.prev_group = rawGroup;
       }
 
-      acc.totalHeld += quarterTotalHeld;
-      acc.sundayHeld += quarterSundayHeld;
-
       const limit = Math.min(cols.length, bits.length);
-      for (let i = 0; i < limit; i++) {
-        if (!heldMask[i]) continue;
-        if (bits.charAt(i) === "1") {
-          acc.totalAttended += 1;
-          if (isSundayCol[i]) {
-            acc.sundayAttended += 1;
-          }
+      for (let i = 0; i < cols.length; i++) {
+        const mIdx = colMeetingIdx[i];
+        if (mIdx < 0) continue;
+        acc.mDen[mIdx] += 1;
+        if (i < limit && bits.charAt(i) === "1") {
+          acc.mAtt[mIdx] += 1;
         }
       }
     }
@@ -288,11 +277,25 @@ export function parseAppsScriptAttendancePayload(payload: unknown): {
 
   const records: AttendanceSyncRecord[] = [];
   for (const [name, acc] of accByName.entries()) {
+    const mRates = meetings.map((_, idx) =>
+      acc.mDen[idx] > 0 ? acc.mAtt[idx] / acc.mDen[idx] : null
+    );
+    const validRates = mRates.filter((v): v is number => v !== null);
+    const attendanceRate =
+      validRates.length > 0
+        ? Math.round((validRates.reduce((sum, r) => sum + r, 0) / validRates.length) * 10000) /
+          10000
+        : null;
+    const sundayRate =
+      sundayIdx !== -1 && mRates[sundayIdx] !== null
+        ? Math.round((mRates[sundayIdx] as number) * 10000) / 10000
+        : null;
+
     records.push({
       name,
       prev_group: acc.prev_group,
-      attendance_rate: roundRate(acc.totalAttended, acc.totalHeld),
-      sunday_rate: roundRate(acc.sundayAttended, acc.sundayHeld),
+      attendance_rate: attendanceRate,
+      sunday_rate: sundayRate,
     });
   }
 

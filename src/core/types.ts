@@ -80,6 +80,7 @@ export interface GroupingWeights {
   size: number;
   gender: number;
   att: number;
+  tier?: number;
   age: number;
   prev: number;
 }
@@ -90,6 +91,7 @@ export interface CostBreakdown {
   size: number;
   gender: number;
   att: number;
+  tier?: number;
   age: number;
   prev: number;
 }

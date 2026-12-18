@@ -39,11 +39,12 @@ function makeSyntheticMembers(count = 44): GroupingMember[] {
 describe("M3 grouping engine", () => {
   it("exports expected constants, attendanceTier, pairKey, buildPrevPairs, normalizePrevPairs", () => {
     assert.deepEqual(DEFAULT_WEIGHTS, {
-      size: 1.0,
-      gender: 1.0,
-      att: 1.0,
-      age: 1.0,
-      prev: 1.0,
+      size: 100.0,
+      att: 0.25,
+      tier: 18.0,
+      gender: 28.0,
+      age: 4.5,
+      prev: 1.4,
     });
 
     assert.deepEqual(attendanceTier(0.75), { tier: "상", score: 100 });

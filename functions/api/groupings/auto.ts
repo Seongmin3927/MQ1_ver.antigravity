@@ -25,7 +25,7 @@ function parseWeights(raw: unknown): Partial<GroupingWeights> | undefined {
     throw new Error("weights 형식이 올바르지 않습니다.");
   }
   const obj = raw as Record<string, unknown>;
-  const keys: Array<keyof GroupingWeights> = ["size", "gender", "att", "age", "prev"];
+  const keys: Array<keyof GroupingWeights> = ["size", "gender", "att", "tier", "age", "prev"];
   const weights: Partial<GroupingWeights> = {};
   for (const key of keys) {
     if (obj[key] !== undefined) {

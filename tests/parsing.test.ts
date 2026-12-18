@@ -168,16 +168,16 @@ test("DB/sample_data 44명 .xlsx 회귀 검증 (refYear=2026)", async () => {
   assert.equal(Math.max(...ages), 40);
 
   const byName = new Map(merged.map((m) => [m.name, m]));
-  assert.equal(byName.get("김도윤")?.attendance_rate, 0.4744);
-  assert.equal(byName.get("서연우")?.attendance_rate, 0.4183);
-  assert.equal(byName.get("조지호")?.attendance_rate, 0.1683);
-  assert.equal(byName.get("전수빈")?.attendance_rate, 0.0321);
-  assert.equal(byName.get("남유진")?.attendance_rate, 0.1635);
+  assert.equal(byName.get("김도윤")?.attendance_rate, 0.7096);
+  assert.equal(byName.get("서연우")?.attendance_rate, 0.7123);
+  assert.equal(byName.get("조지호")?.attendance_rate, 0.2764);
+  assert.equal(byName.get("전수빈")?.attendance_rate, 0.041);
+  assert.equal(byName.get("남유진")?.attendance_rate, 0.3021);
   assert.equal(byName.get("임현우")?.attendance_rate, 0);
 
   const seoyeonwooSunday = byName.get("서연우")?.sunday_rate ?? -1;
-  assert.ok(Math.abs(seoyeonwooSunday - 0.7692) < 1e-4);
-  assert.equal(seoyeonwooSunday, 0.7692);
+  assert.ok(Math.abs(seoyeonwooSunday - 0.8163) < 1e-4);
+  assert.equal(seoyeonwooSunday, 0.8163);
 });
 
 test("CSV 파싱(BOM, 따옴표, 이스케이프, CRLF, 동명이인, 출석 truthy) 및 parseDemographicsSheet 검증", async () => {
@@ -219,8 +219,26 @@ test("CSV 파싱(BOM, 따옴표, 이스케이프, CRLF, 동명이인, 출석 tru
   assert.equal(merged[1].gender, "F");
   assert.equal(merged[1].age, 28);
   assert.equal(merged[1].birth_year, 1998);
-  assert.equal(merged[1].attendance_rate, 0.5);
+  assert.equal(merged[1].attendance_rate, 0.3333);
   assert.equal(merged[1].sunday_rate, 1);
+
+  // 미진행 회차(전원 0) 및 요약 열(참석률/0.0%) 제외 + 모임별 균등 평균 검증
+  const unheldCsv =
+    ",,1/4,1/4,1/11,1/11,참석률\n" +
+    ",,주일예배,오후모임,주일예배,오후모임,합계\n" +
+    "1조,홍길동,1,0,1,0,50%\n" +
+    "2조,김철수,1,0,0,0,25%\n";
+  const unheldMembersCsv = "이름,성별,나이\n홍길동,남,27\n김철수,남,28\n";
+  const mergedUnheld = await parseAndMerge(
+    encoder.encode(unheldMembersCsv),
+    encoder.encode(unheldCsv),
+    { membersFilename: "m.csv", attendanceFilename: "a.csv", refYear: 2026 },
+  );
+  // 오후모임은 전원 미출석(미진행)이므로 분모에서 제외 -> 주일예배 2회만 계산
+  assert.equal(mergedUnheld[0].attendance_rate, 1);
+  assert.equal(mergedUnheld[0].sunday_rate, 1);
+  assert.equal(mergedUnheld[1].attendance_rate, 0.5);
+  assert.equal(mergedUnheld[1].sunday_rate, 0.5);
 
   // 확장자 없는 비-ZIP 텍스트도 CSV로 처리 + parseAttendance truthy 다양한 값 확인
   const noExtAtt =

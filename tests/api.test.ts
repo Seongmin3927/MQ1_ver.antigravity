@@ -24,6 +24,7 @@ import {
   onRequestDelete as groupingDelete,
 } from "../functions/api/groupings/[id].ts";
 import { onRequestPost as appsScriptPost } from "../functions/api/integrations/apps-script.ts";
+import { onRequestPost as resetPost } from "../functions/api/reset.ts";
 
 function makeContext(
   request: Request,
@@ -136,7 +137,7 @@ describe("M5 Pages Functions API integration", () => {
 
       const kim = upData.members.find((m) => m.name === "김도윤");
       assert.ok(kim);
-      assert.equal(kim.attendance_rate, 0.4744);
+      assert.equal(kim.attendance_rate, 0.7096);
 
       // 2. Reject .pdf extension (400)
       const pdfRes = await callHandler(
@@ -1047,6 +1048,63 @@ describe("M5 Pages Functions API integration", () => {
       assert.equal(autoClearPut.status, 200);
       const cleared = ((await autoClearPut.json()) as { grouping: GroupingDetail }).grouping;
       assert.equal(cleared.params?.leaders, undefined);
+
+      // 7. Clear demographics via batch endpoint preserves attendance rates while resetting gender/age/can_lead
+      const clearDemoRes = await callHandler(
+        env,
+        new Request("http://localhost/api/members/demographics-batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: upData.members.map((m) => ({
+              name: m.name,
+              gender: null,
+              age_or_birth_year: null,
+              can_lead: false,
+            })),
+          }),
+        }),
+        demographicsBatchPost
+      );
+      assert.equal(clearDemoRes.status, 200);
+      const clearDemoData = (await clearDemoRes.json()) as { members: MemberRecord[] };
+      const sampleAfterClear = clearDemoData.members.find((m) => m.name === "김도윤");
+      assert.ok(sampleAfterClear);
+      assert.equal(sampleAfterClear.gender, null);
+      assert.equal(sampleAfterClear.age, null);
+      assert.equal(sampleAfterClear.birth_year, null);
+      assert.equal(sampleAfterClear.can_lead, false);
+      assert.equal(sampleAfterClear.attendance_rate, 0.7096);
+
+      // 8. POST /api/reset wipes all members, groupings, and assignments cleanly
+      const resetRes = await callHandler(
+        env,
+        new Request("http://localhost/api/reset", { method: "POST" }),
+        resetPost
+      );
+      assert.equal(resetRes.status, 200);
+      const resetData = (await resetRes.json()) as {
+        ok: boolean;
+        deletedMembers: number;
+        deletedGroupings: number;
+      };
+      assert.equal(resetData.ok, true);
+      assert.equal(resetData.deletedMembers, 44);
+      assert.equal(resetData.deletedGroupings, 2);
+
+      const postResetHealth = await callHandler(
+        env,
+        new Request("http://localhost/api/health"),
+        healthGet
+      );
+      assert.equal(((await postResetHealth.json()) as { memberCount: number }).memberCount, 0);
+
+      const postResetLatest = await callHandler(
+        env,
+        new Request("http://localhost/api/groupings/latest"),
+        groupingsLatestGet
+      );
+      assert.equal(((await postResetLatest.json()) as { grouping: GroupingDetail | null }).grouping, null);
     } finally {
       mock.close();
     }

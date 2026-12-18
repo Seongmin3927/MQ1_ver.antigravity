@@ -72,7 +72,8 @@ describe("Apps Script integration core", () => {
     assert.equal(hong.attendance_rate, 1);
     assert.equal(hong.sunday_rate, 1);
     assert.equal(kim.prev_group, "2조");
-    assert.equal(kim.attendance_rate, 0.3333);
+    // 주일예배 1/2 (0.5) + 오후모임 0/1 (0.0) 평균 = 0.25 (미진행 조별모임 제외)
+    assert.equal(kim.attendance_rate, 0.25);
     assert.equal(kim.sunday_rate, 0.5);
   });
 

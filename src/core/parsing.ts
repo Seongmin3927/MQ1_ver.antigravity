@@ -864,6 +864,78 @@ export async function parseMembers(
   return records;
 }
 
+function isSummaryLabel(text: string): boolean {
+  return /%|합계|평균|참석률|출석률|비율|요약|총계/.test(text);
+}
+
+function cleanMeetingLabel(value: CellValue): string {
+  if (value === null || value === undefined) return "";
+  return String(value).replace(/[\r\n]+/g, "").trim();
+}
+
+function computeAttendanceByMeeting(
+  sheets: SheetData[],
+): Map<string, Map<string, { attended: number; held: number }>> {
+  const nonSummarySheets = sheets.filter((s) => !s.name.includes("요약"));
+  const targetSheets = nonSummarySheets.length > 0 ? nonSummarySheets : sheets;
+  const byMember = new Map<string, Map<string, { attended: number; held: number }>>();
+
+  for (const sheet of targetSheets) {
+    const rows = sheet.rows;
+    if (rows.length < 3) continue;
+
+    const row0 = rows[0] ?? [];
+    const row1 = rows[1] ?? [];
+    const maxCols = Math.max(row0.length, row1.length);
+    if (maxCols <= 2) continue;
+
+    const memberRows: Array<{ name: string; row: CellValue[] }> = [];
+    for (let r = 2; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row) continue;
+      const name = normalizeName(row[1]);
+      if (!name) continue;
+      memberRows.push({ name, row });
+    }
+    if (memberRows.length === 0) continue;
+
+    for (let c = 2; c < maxCols; c++) {
+      const label = cleanMeetingLabel(row1[c]);
+      if (!label) continue;
+      const topHeader = row0[c] === null || row0[c] === undefined ? "" : String(row0[c]).trim();
+      if (isSummaryLabel(label) || isSummaryLabel(topHeader)) continue;
+
+      let trues = 0;
+      for (const { row } of memberRows) {
+        if (isTruthyAttendance(row[c])) {
+          trues += 1;
+        }
+      }
+      // 실제 진행되지 않은 회차(전원 미출석)는 분모에서 제외
+      if (trues === 0) continue;
+
+      for (const { name, row } of memberRows) {
+        let meetingMap = byMember.get(name);
+        if (!meetingMap) {
+          meetingMap = new Map();
+          byMember.set(name, meetingMap);
+        }
+        let stat = meetingMap.get(label);
+        if (!stat) {
+          stat = { attended: 0, held: 0 };
+          meetingMap.set(label, stat);
+        }
+        stat.held += 1;
+        if (isTruthyAttendance(row[c])) {
+          stat.attended += 1;
+        }
+      }
+    }
+  }
+
+  return byMember;
+}
+
 export async function parseAttendance(
   source: Uint8Array | ArrayBuffer,
   filename?: string,
@@ -874,57 +946,23 @@ export async function parseAttendance(
     throw new EmptyFileError("출석부 파일이 비어 있습니다.");
   }
 
-  const meetingLabel =
+  const targetMeeting =
     opts?.meetingLabel !== undefined && opts.meetingLabel !== null
-      ? opts.meetingLabel.trim()
+      ? cleanMeetingLabel(opts.meetingLabel)
       : null;
 
+  const byMember = computeAttendanceByMeeting(sheets);
   const statsMap = new Map<string, { present: number; possible: number }>();
 
-  for (const sheet of sheets) {
-    const rows = sheet.rows;
-    if (rows.length < 2) continue;
-
-    const row0 = rows[0] ?? [];
-    const row1 = rows[1] ?? [];
-    const maxCols = Math.max(row0.length, row1.length);
-    if (maxCols <= 2) continue;
-
-    const valueCols: number[] = [];
-    for (let c = 2; c < maxCols; c++) {
-      if (meetingLabel === null) {
-        valueCols.push(c);
-      } else {
-        const label =
-          row1[c] === null || row1[c] === undefined
-            ? ""
-            : String(row1[c]).trim();
-        if (label === meetingLabel) {
-          valueCols.push(c);
-        }
-      }
+  for (const [name, meetingMap] of byMember.entries()) {
+    let present = 0;
+    let possible = 0;
+    for (const [label, stat] of meetingMap.entries()) {
+      if (targetMeeting !== null && label !== targetMeeting) continue;
+      present += stat.attended;
+      possible += stat.held;
     }
-
-    for (let r = 2; r < rows.length; r++) {
-      const row = rows[r];
-      if (!row) continue;
-
-      const name = normalizeName(row[1]);
-      if (!name) continue;
-
-      let entry = statsMap.get(name);
-      if (!entry) {
-        entry = { present: 0, possible: 0 };
-        statsMap.set(name, entry);
-      }
-
-      entry.possible += valueCols.length;
-      for (const c of valueCols) {
-        if (isTruthyAttendance(row[c])) {
-          entry.present += 1;
-        }
-      }
-    }
+    statsMap.set(name, { present, possible });
   }
 
   return statsMap;
@@ -939,25 +977,55 @@ export async function parseAndMerge(
     refYear?: number;
   },
 ): Promise<ParsedMemberRecord[]> {
-  const [members, overallStats, sundayStats] = await Promise.all([
+  const [members, attendanceSheets] = await Promise.all([
     parseMembers(membersSource, opts?.membersFilename, {
       refYear: opts?.refYear,
     }),
-    parseAttendance(attendanceSource, opts?.attendanceFilename, {
-      meetingLabel: null,
-    }),
-    parseAttendance(attendanceSource, opts?.attendanceFilename, {
-      meetingLabel: SUNDAY_WORSHIP,
-    }),
+    readSheets(attendanceSource, opts?.attendanceFilename, false),
   ]);
 
+  if (attendanceSheets.length === 0 || attendanceSheets.every((s) => s.rows.length === 0)) {
+    throw new EmptyFileError("출석부 파일이 비어 있습니다.");
+  }
+
+  const byMember = computeAttendanceByMeeting(attendanceSheets);
+
   return members.map((member) => {
-    const overall = overallStats.get(member.name);
-    const sunday = sundayStats.get(member.name);
+    const meetingMap = byMember.get(member.name);
+    if (!meetingMap) {
+      return {
+        ...member,
+        attendance_rate: 0,
+        sunday_rate: 0,
+      };
+    }
+
+    const validRates: number[] = [];
+    let sunAtt = 0;
+    let sunHeld = 0;
+
+    for (const [label, stat] of meetingMap.entries()) {
+      if (stat.held <= 0) continue;
+      validRates.push(stat.attended / stat.held);
+      if (label.replace(/\s+/g, "").includes(SUNDAY_WORSHIP)) {
+        sunAtt += stat.attended;
+        sunHeld += stat.held;
+      }
+    }
+
+    const overallRate =
+      validRates.length > 0
+        ? roundRate(
+            validRates.reduce((acc, r) => acc + r, 0),
+            validRates.length,
+          )
+        : 0;
+    const sundayRate = sunHeld > 0 ? roundRate(sunAtt, sunHeld) : 0;
+
     return {
       ...member,
-      attendance_rate: overall ? roundRate(overall.present, overall.possible) : 0,
-      sunday_rate: sunday ? roundRate(sunday.present, sunday.possible) : 0,
+      attendance_rate: overallRate,
+      sunday_rate: sundayRate,
     };
   });
 }

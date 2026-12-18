@@ -683,7 +683,7 @@ function renderGroupingStudio() {
           <tr class="bg-[#2F618C] text-white font-bold">
             <th>새 조</th>
             <th>인원수</th>
-            <th>평균 출석률 (점수)</th>
+            <th>평균 출석점수 (출석률)</th>
             <th>성비 (남 / 여)</th>
             <th>평균 나이</th>
             <th>기존 조 겹침</th>
@@ -701,7 +701,7 @@ function renderGroupingStudio() {
           <tr class="bg-[#2F618C] text-white font-bold">
             <th>새 조</th>
             <th>인원수</th>
-            <th title="상=100, 중=70, 하=30, 0%=0 기준">평균 출석률 (점수)</th>
+            <th title="상=100, 중=70, 하=30, 0%=0 기준">평균 출석점수 (출석률)</th>
             <th>성비 (남 / 여)</th>
             <th>평균 나이</th>
             <th>기존 조 겹침</th>
@@ -715,8 +715,8 @@ function renderGroupingStudio() {
                 <td class="fs-group-name-cell font-bold text-[#254E73]">${escapeHtml(m.name)}${isGroupLocked(idx) ? `<span class="inline-flex align-middle ml-1" style="color:${getContrastIconColor(GROUP_PALETTE[idx % GROUP_PALETTE.length])}" title="잠긴 조">${renderLockIconSvg(true, "w-3.5 h-3.5")}</span>` : ""}</td>
                 <td class="font-semibold">${m.count}명</td>
                 <td class="font-bold text-[#171B1F]">
-                  ${m.avgAtt !== null ? fmtPct(m.avgAtt) : "-"}
-                  <span class="fs-metrics-sub text-[11px] font-normal text-slate-600">(${m.avgScore.toFixed(1)}점)</span>
+                  ${m.avgScore.toFixed(1)}점
+                  <span class="fs-metrics-sub text-[11px] font-normal text-slate-600">(${m.avgAtt !== null ? fmtPct(m.avgAtt) : "-"})</span>
                 </td>
                 <td>
                   <span class="text-blue-700 font-semibold">남 ${m.males}</span> /
@@ -3017,6 +3017,98 @@ async function saveDemoModal() {
   }
 }
 
+async function clearDemoModalData() {
+  if (state.members.length === 0) {
+    showToast("삭제할 인원 데이터가 없습니다.");
+    return;
+  }
+
+  const confirmed = window.confirm(
+    "엑셀로 업로드 및 입력된 모든 인원의 성별·나이(출생연도)·조장 가능 데이터를 삭제하시겠습니까?\n(인원 명단과 출석률은 유지됩니다.)"
+  );
+  if (!confirmed) return;
+
+  const clearBtn = document.getElementById("btnClearDemoData");
+  if (clearBtn) clearBtn.disabled = true;
+
+  try {
+    const items = state.members.map((m) => ({
+      name: m.name,
+      gender: null,
+      age_or_birth_year: null,
+      can_lead: false,
+    }));
+    const res = await apiFetch("/api/members/demographics-batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items }),
+    });
+    state.members = res.members || state.members;
+    for (const m of state.members) {
+      state.demoDraftMap.set(m.id, { gender: null, ageInput: "", canLead: false });
+    }
+    renderDemoModalTable();
+    renderGroupingStudio();
+    showToast("성별·나이·조장 가능 데이터를 모두 삭제했습니다.");
+  } catch (err) {
+    showToast(err.message || "성별·나이 데이터 삭제에 실패했습니다.");
+  } finally {
+    if (clearBtn) clearBtn.disabled = false;
+  }
+}
+
+async function resetAllStudioData() {
+  const confirmed = window.confirm(
+    "현재까지 등록된 모든 인원·출석부·조편성 이력과 설정을 삭제하고 완전 초기 상태로 초기화하시겠습니까?\n(이 작업은 되돌릴 수 없습니다.)"
+  );
+  if (!confirmed) return;
+
+  const btn = document.getElementById("btnResetAllData");
+  if (btn) btn.disabled = true;
+
+  try {
+    await apiFetch("/api/reset", { method: "POST" });
+
+    for (const storageKey of Object.values(STORAGE_KEYS)) {
+      removeLocalStorage(storageKey);
+    }
+
+    state.members = [];
+    state.groupings = [];
+    state.currentGrouping = null;
+    state.prevPairsSet = new Set();
+    state.hasUnsavedChanges = false;
+    state.rosterDraftExcluded = new Set();
+    state.demoDraftMap = new Map();
+    state.highlightCanLead = false;
+
+    const countInput = document.getElementById("newGroupCountInput");
+    if (countInput) countInput.value = "4";
+    updatePresetButtons(4);
+
+    const criteriaSel = document.getElementById("groupingCriteriaSelect");
+    if (criteriaSel) criteriaSel.value = "overall";
+
+    document.getElementById("quickAddMemberBar")?.classList.add("hidden");
+    const urlInput = document.getElementById("appsScriptUrlInput");
+    const demoInput = document.getElementById("appsScriptDemoUrlInput");
+    if (urlInput) urlInput.value = "";
+    if (demoInput) demoInput.value = "";
+    closeAppsScriptImportPanel();
+
+    applyFontScales({ ...DEFAULT_FONT_SCALES }, { persist: false });
+    syncBoardFromGrouping(null);
+    renderAppsScriptSettingsState();
+    renderGroupingStudio();
+
+    showToast("모든 데이터를 삭제하고 초기 상태로 되돌렸습니다.");
+  } catch (err) {
+    showToast(err.message || "데이터 초기화에 실패했습니다.");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 // ============================================================================
 // Copy & Export
 // ============================================================================
@@ -3282,6 +3374,7 @@ function bindEvents() {
   document.getElementById("btnSaveManualGrouping")?.addEventListener("click", saveManualGrouping);
   document.getElementById("btnCopyGrouping")?.addEventListener("click", copyGroupingText);
   document.getElementById("btnExportGroupingXlsx")?.addEventListener("click", exportGroupingResultXlsx);
+  document.getElementById("btnResetAllData")?.addEventListener("click", resetAllStudioData);
   document
     .getElementById("btnDownloadBoardImage")
     ?.addEventListener("click", downloadGroupingBoardImage);
@@ -3403,6 +3496,7 @@ function bindEvents() {
     e.target.value = "";
   });
   document.getElementById("btnSaveDemoModal")?.addEventListener("click", saveDemoModal);
+  document.getElementById("btnClearDemoData")?.addEventListener("click", clearDemoModalData);
 
   // Settings Slide-Over Drawer
   document.getElementById("btnOpenSettingsDrawer")?.addEventListener("click", toggleSettingsDrawer);

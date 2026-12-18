@@ -15,6 +15,7 @@ import {
   getMemberById,
   listGroupings,
   listMembers,
+  resetAllData,
   saveGrouping,
   updateGroupingManual,
   updateMember,
@@ -24,9 +25,9 @@ import type { GroupingParams, ParsedMemberRecord } from "../src/core/types.ts";
 
 function makeSampleParams(criteria: "overall" | "sunday" = "overall"): GroupingParams {
   return {
-    weights: { size: 1, gender: 1, att: 1, age: 1, prev: 1 },
+    weights: { size: 100, gender: 28, att: 0.25, tier: 18, age: 4.5, prev: 1.4 },
     seed: 42,
-    cost_breakdown: { size: 0.1, gender: 0.2, att: 0.3, age: 0.1, prev: 0 },
+    cost_breakdown: { size: 0, gender: 0.2, att: 0.3, tier: 0.1, age: 0.1, prev: 0 },
     criteria,
     prev_pairs_total: 0,
     prev_pairs_together: 0,
@@ -572,6 +573,13 @@ describe("M4 D1 repository (src/core/db.ts)", () => {
         () => deleteGrouping(mock.d1, "non-existent-grouping"),
         (err: unknown) => err instanceof DbNotFoundError
       );
+
+      // resetAllData wipes members, groupings, and assignments cleanly
+      const resetRes = await resetAllData(mock.d1);
+      assert.equal(resetRes.deletedMembers, 4);
+      assert.equal(resetRes.deletedGroupings, 1);
+      assert.equal((await listMembers(mock.d1, { includeInactive: true })).length, 0);
+      assert.equal((await listGroupings(mock.d1)).length, 0);
     } finally {
       mock.close();
     }

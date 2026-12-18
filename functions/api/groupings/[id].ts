@@ -132,7 +132,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
           })
         : {
             cost: 0,
-            cost_breakdown: { size: 0, gender: 0, att: 0, age: 0, prev: 0 },
+            cost_breakdown: { size: 0, gender: 0, att: 0, tier: 0, age: 0, prev: 0 },
             prev_pairs_together: 0,
             prev_pairs_total: 0,
           };
