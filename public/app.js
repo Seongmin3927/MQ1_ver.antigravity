@@ -773,14 +773,14 @@ function renderGroupingStudio() {
 
               const gBadge =
                 m.gender === "M"
-                  ? '<span class="fs-card-badge px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">남</span>'
+                  ? '<span class="fs-card-badge py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">남</span>'
                   : m.gender === "F"
-                    ? '<span class="fs-card-badge px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-xs font-bold">여</span>'
-                    : '<span class="fs-card-badge px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 text-xs">미</span>';
+                    ? '<span class="fs-card-badge py-0.5 rounded-md bg-rose-100 text-rose-700 text-xs font-bold">여</span>'
+                    : '<span class="fs-card-badge py-0.5 rounded-md bg-slate-100 text-slate-400 text-xs">미</span>';
 
               const ageBadge =
                 typeof m.age === "number" && Number.isFinite(m.age)
-                  ? `<span class="fs-card-badge px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">${m.age}세</span>`
+                  ? `<span class="fs-card-badge py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">${m.age}세</span>`
                   : "";
 
               const prevLabel = m.is_custom
@@ -795,17 +795,17 @@ function renderGroupingStudio() {
                   ? "is-can-lead-highlight"
                   : "";
               const leaderRoleBadge = isLeader
-                ? '<span class="fs-card-badge leader-crown-badge px-2 py-0.5 rounded-md text-xs">조장</span>'
+                ? '<span class="fs-card-badge leader-crown-badge py-0.5 rounded-md text-xs">조장</span>'
                 : isCanLeadHighlight
-                  ? '<span class="fs-card-badge leader-eligible-badge px-2 py-0.5 rounded-md text-xs">조장 가능</span>'
+                  ? '<span class="fs-card-badge leader-eligible-badge py-0.5 rounded-md text-xs">조장 가능</span>'
                   : "";
 
               return `
                 <div class="drag-card board-member-card ${leaderCardClass} bg-white rounded-xl border border-[#D8E2EC] px-3.5 py-3 shadow-sm flex items-center justify-between gap-2.5" draggable="${isLocked ? "false" : "true"}" data-member-id="${escapeHtml(m.id)}" data-from-group="${gIdx}">
-                  <div class="board-member-card-info flex items-center gap-2.5 min-w-0">
+                  <div class="board-member-card-info flex items-center gap-2 min-w-0">
                     <span class="fs-tier-dot w-3 h-3 rounded-full shrink-0" style="background-color:${dotColor}" title="${tierInfo.tier} (${tierInfo.score}점)"></span>
                     <div class="min-w-0">
-                      <div class="flex items-center gap-1.5 flex-wrap">
+                      <div class="flex items-center gap-1 flex-wrap">
                         <span class="fs-member-name text-base sm:text-lg font-extrabold text-[#171B1F] tracking-tight">${escapeHtml(m.name)}</span>
                         ${leaderRoleBadge}
                         ${gBadge}

@@ -557,8 +557,9 @@ body .fs-board-legend {
 
 #groupingBoard .fs-card-badge {
   font-size: calc(0.75rem * var(--fs-global) * var(--fs-board-meta));
-  padding: 0.16em 0.5em;
+  padding: 0.12em 0.42em;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 #groupingBoard .fs-card-prev {
@@ -596,11 +597,11 @@ body .fs-board-legend {
     clamp(0.7rem, calc(0.82rem * var(--board-layout-scale)), 1.2rem);
   flex-wrap: wrap;
   row-gap: 0.45rem;
-  column-gap: 0.6rem;
+  column-gap: 0.45rem;
 }
 
 #groupingBoard .board-member-card-info {
-  flex: 1 1 10.5rem;
+  flex: 1 1 11.25rem;
   min-width: 0;
 }
 
@@ -952,6 +953,50 @@ body .fs-board-legend {
 .visual-guide-player.is-large .vg-mini-table th,
 .visual-guide-player.is-large .vg-mini-table td {
   padding: 10px 12px;
+}
+
+@media (max-width: 520px) {
+  .visual-guide-player.is-large .vg-mini-sheet-wrap {
+    padding: 10px 10px 42px;
+    gap: 8px;
+  }
+
+  .visual-guide-player.is-large .vg-mini-sheet-head {
+    font-size: 0.72rem;
+  }
+
+  .visual-guide-player.is-large .vg-pill-ok {
+    font-size: 0.65rem;
+    padding: 0.12rem 0.45rem;
+  }
+
+  .visual-guide-player.is-large .vg-mini-table {
+    font-size: 0.68rem;
+  }
+
+  .visual-guide-player.is-large .vg-mini-table th,
+  .visual-guide-player.is-large .vg-mini-table td {
+    padding: 5px 4px;
+    white-space: nowrap;
+  }
+
+  .visual-guide-player.is-large .vg-caption {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.6875rem;
+  }
+
+  .visual-guide-player.is-large .vg-controls {
+    padding: 0.35rem 0.55rem;
+  }
+
+  .visual-guide-player.is-large .vg-step-btn,
+  .visual-guide-player.is-large .vg-play-btn {
+    padding: 0.2rem 0.45rem;
+    font-size: 0.6875rem;
+  }
 }
 
 /* Centered 712px Lightbox Player for Code.gs Deploy Guide */
