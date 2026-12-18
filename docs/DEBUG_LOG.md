@@ -60,3 +60,14 @@
   - 수정 내용 및 변경 파일: M5 허용 범위 밖인 `package.json`은 수정하지 않고, `npm run build:functions` 실행 전 `.wrangler/build/_worker.js`를 먼저 제거한 뒤 빌드하도록 절차 확립
   - 검증 결과: `.wrangler/build/_worker.js` 삭제 후 `npm run build:functions` 실행 시 `✨ Compiled Worker successfully` (`.wrangler/build/_worker.js`, `59,334` bytes) 통과
   - 재발 방지 메모: `M6` 배포 및 빌드 검증 시 `build:functions` 실행 전 `.wrangler/build/_worker.js`를 선제 삭제하거나 `--outdir` 전환 검토
+
+## [DBG-004] 2026-12-18 | M6 | MCP Direct Upload 인라인 Base64 에셋 업로드 HTTP 500 (`error code: 1101`) 및 전사 변형
+- **발견 (Symptom & Context)**:
+  - 발생 단계/명령: `M6` / `cloudflare_cloudflare:execute`로 `/accounts/{accountId}/pages/projects/mq1-antigravity` Direct Upload(`/pages/assets/upload`) 실행
+  - 증상 및 핵심 에러 메시지: 정적 에셋(`public/app.js` 79KB base64, `app.min.js` 61KB base64) 업로드 요청 시 Cloudflare HTTP 500 `error code: 1101` 반복 발생. (작은 파일인 `index.html`에서도 인라인 전사 시 식별자 변형 위험 확인됨)
+  - 재현 조건: 수십 KB 규모의 base64 문자열을 LLM 도구 호출 인자로 인라인 전달해 `/pages/assets/upload`를 호출할 때
+- **원인 파악 (Root Cause)**:
+  - 대용량 base64 문자열을 LLM 출력 토큰으로 수동 전사하는 과정에서 문자 변형 및 조기 패딩(`==`) 삽입이 발생하여, 업로드 워커가 손상된 base64 페이로드를 디코딩하다 `1101` 예외를 발생시킴
+- **해결 (Resolution & Verification)**:
+  - 조치: 인라인 base64 Direct Upload 방식을 폐기하고, Cloudflare 계정에 이미 연동된 GitHub(`Seongmin3927`) 소스로 Pages 프로젝트(`mq1-antigravity`)를 생성하여 GitHub `main` 브랜치에서 `public/`과 `functions/`를 바이트 무결성으로 직접 빌드·배포하도록 전환
+  - 재발 방지 메모: 대용량 에셋·바이너리·base64 데이터는 절대 LLM 토큰을 경유해 인라인 전사하지 않고 Git 연동 배포 또는 디스크 직접 업로드를 사용함
