@@ -8,8 +8,8 @@
 ## 2.1 시스템 아키텍처 및 단계별 전략
 
 ### 1단계: 로컬 개발 및 독립 테스트
-- **순수 코어 & 단위/통합 테스트**: Vitest (`tests/`)로 `src/core/parsing.ts`, `src/core/grouping.ts`, `src/core/db.ts`(SQLite 모의 또는 로컬 D1 바인딩)를 독립 실행 검증한다.
-- **로컬 통합 서버**: `npx wrangler pages dev public` 실행 시 Cloudflare Pages Functions(`functions/`)와 로컬 D1 에뮬레이터(`preview_database_id: "DB"`, `.wrangler/state/`)가 함께 기동되어 실제 배포와 동일한 바인딩(`context.env.DB`)으로 E2E 동작한다.
+- **순수 코어 & 단위/통합 테스트**: Node.js v26 네이티브 TypeScript 실행 및 내장 `node --test` (`tests/`)로 `src/core/parsing.ts`, `src/core/grouping.ts`, `src/core/db.ts`(`node:sqlite` 기반 D1 에뮬레이터 `tests/helpers/mock-d1.ts`) 및 `functions/api/**`를 독립 실행 검증한다.
+- **로컬 통합 서버**: 로컬 HTTP E2E 러너(`scripts/local-dev.ts`, `public/` 정적 서빙 + `functions/` 핸들러 + `node:sqlite` D1) 또는 `npx wrangler pages dev public`을 통해 실제 바인딩(`context.env.DB`)과 동일한 계약으로 E2E 동작한다.
 
 ### 2단계: 클라우드 배포 / 이식 (Cloudflare Pages + 원격 D1)
 - **호스팅 & API**: `npx wrangler pages deploy public` (또는 Cloudflare MCP/Git 연동)로 정적 자산(`public/`)과 Pages Functions(`functions/`)를 배포한다.
@@ -36,10 +36,10 @@
 | :--- | :--- | :--- |
 | Frontend | HTML5, Tailwind CSS (CDN 3.4.17), Lucide Icons (`0.460.0`), SheetJS (`xlsx` `0.18.5` 클라이언트 내보내기), Vanilla ES Module JS | 정적 자산 (`public/`) |
 | Backend | Cloudflare Pages Functions (TypeScript) + 공용 코어 (`src/core/`) | Wrangler Pages Functions (`functions/`) |
-| Parser | SheetJS (`xlsx` npm 패키지 — Node/Workers 호환 순수 JS) | `src/core/parsing.ts` (서버·테스트 공용) |
+| Parser | 무의존성 순수 TypeScript OOXML(`.xlsx` deflate-raw) + RFC-4180 CSV 파서 | `src/core/parsing.ts` (Workers 번들 경량화) |
 | Database | Cloudflare D1 (SQLite) — **로그인 미구현** (요구사항 1 보안 기준선 판정) | `cloudflare_cloudflare` MCP (`execute`, `d1_studio`) 우선 + `npx wrangler d1` 보조 |
-| Deploy | Cloudflare Pages (`public/` + `functions/`) | `cloudflare_cloudflare` MCP / `npx wrangler pages deploy` |
-| Test | Vitest + `wrangler pages dev` | `npm test` (`vitest run`) + 로컬 HTTP E2E |
+| Deploy | Cloudflare Pages (`public/` + `.wrangler/build/_worker.js`) | `cloudflare_cloudflare` MCP Direct Upload / `npx wrangler pages deploy` |
+| Test | Node 26 `node --test` + `node:sqlite` Mock D1 + `scripts/local-dev.ts` | `npm test` (`node --test tests/*.test.ts`) + 로컬 HTTP E2E |
 
 ---
 

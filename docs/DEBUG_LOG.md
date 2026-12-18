@@ -20,4 +20,31 @@
   - 재발 방지 메모(필요 시):
 -->
 
-현재까지 기록된 오류 없음 (발생 시 아래에 `[DBG-001]`부터 즉시 누적 기록).
+## [DBG-001] 2026-12-18 | M1 | `tsc --noEmit`에서 `PagesFunction` 반환형과 전역 `Response`/`Headers` 타입 충돌
+- **발견 (Symptom & Context)**:
+  - 발생 단계/명령: `M1` / `npm run typecheck` (`tsc --noEmit`)
+  - 증상 및 핵심 에러 메시지: `functions/_middleware.ts`, `functions/api/health.ts`에서 `Type 'Promise<Response>' is not assignable to type 'Response | Promise<Response>'` (`getAll`/`getSetCookie` 불일치) 오류 발생
+  - 재현 조건: `tsconfig.json`에 `@cloudflare/workers-types`와 `node`를 동시에 포함해 `PagesFunction` 핸들러 반환 시
+- **원인 파악 (Root Cause)**:
+  - `tsconfig.json`의 `"types": ["@cloudflare/workers-types", "node"]` 조합에서 전역 `Response`/`Headers`가 DOM/`undici-types`로 해석되는 반면, `PagesFunction` 반환 타입은 `@cloudflare/workers-types`의 `Response`를 요구함
+- **해결 (Resolution & Verification)**:
+  - 수정 내용 및 변경 파일: `functions/_middleware.ts`, `functions/api/health.ts`에서 `import type { Response as CfResponse } from "@cloudflare/workers-types"`를 명시하고 응답 헤더 복사 후 `CfResponse`로 반환
+  - 검증 결과: `npm run typecheck` exit code 0 통과
+
+## [DBG-002] 2026-12-18 | M1 | Windows Application Control 정책으로 `workerd.exe`·`rollup` 네이티브 바이너리 실행 차단 및 Wrangler OAuth 만료
+- **발견 (Symptom & Context)**:
+  - 발생 단계/명령: `M1` / `npm run db:local`, `workerd.exe --version`, `npx vitest --version`, `npx wrangler whoami`
+  - 증상 및 핵심 에러 메시지:
+    - `workerd.exe` / `rollup.win32-x64-msvc.node`: `An Application Control policy has blocked this file` (`spawn UNKNOWN`, `ERR_DLOPEN_FAILED`)
+    - `wrangler whoami`: `Not logged in. Your auth token has expired`
+  - 재현 조건: 미서명 네이티브 바이너리 실행이 차단된 호스트 Windows 환경에서 `workerd`·`vitest(rollup)` 실행 시
+- **원인 파악 (Root Cause)**:
+  - 호스트 Windows Application Control 정책이 미서명 `workerd.exe` 및 `rollup` 네이티브 `.node` 바이너리를 차단함. (반면 서명된 `node.exe` v26.15.0과 `node --test`, `node:sqlite`, `tsc`, `wrangler pages functions build`는 정상 동작: `Compiled Worker successfully` 확인)
+  - 로컬 Wrangler CLI OAuth 토큰은 만료되었으나 `cloudflare_cloudflare` MCP 연결은 활성 상태임.
+- **해결 (Resolution & Verification)**:
+  - 조치: OS 보안 정책 우회를 시도하지 않고 계획 재수립(`enter_plan_mode`)을 거쳐 실행 환경에 맞게 테스트·빌드·배포 경로를 전환함
+  - 전환 내용:
+    1) 테스트 러너: `vitest` 대신 서명된 Node.js v26 내장 `node --test` + `node:sqlite` 기반 `tests/helpers/mock-d1.ts` 채택
+    2) 파서: 번들 크기 최소화 및 Workers 호환성을 위해 Web `DecompressionStream('deflate-raw')` 기반 무의존성 순수 TypeScript OOXML/CSV 파서 채택
+    3) 로컬 E2E 및 원격 배포: Node HTTP 로컬 서버(`scripts/local-dev.ts`) + `wrangler pages functions build` + `cloudflare_cloudflare` MCP Direct Upload/D1 API 활용
+  - 검증 결과: `npm run typecheck`, `npm test` (`tests/health.test.ts`), `npm run build:functions` (`Compiled Worker successfully`) 통과 확인

@@ -22,11 +22,11 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 ## 진행 상태표
 | ID | 모듈 | 선행 | 실행 모드 | 수정 허용 경로 | 독립 테스트 수단 | 상태 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| M1 | 기반 스캐폴드 · D1 스키마 · 헬스체크 | - | 순차 워커 | `package.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`, `DB/schema.sql`, `src/core/types.ts`, `functions/_middleware.ts`, `functions/api/health.ts`, `public/index.html`(placeholder) | `npx tsc --noEmit`, `wrangler d1 execute --local` 스키마 적용, `/api/health` 200 | 대기 |
-| M2 | 파싱 모듈 (`.xlsx`/`.csv` → 정규화 레코드) | M1 | 병렬 워커 | `src/core/parsing.ts`, `tests/parsing.test.ts` | `npx vitest run tests/parsing.test.ts` + `DB/sample_data/` 44명 회귀 검증 | 대기 |
-| M3 | 조편성 엔진 (다기준 균형 + 이전쌍 최소화) | M1 | 병렬 워커 | `src/core/grouping.ts`, `tests/grouping.test.ts` | `npx vitest run tests/grouping.test.ts` + 목업 44명 편차·중복 감소 검증 | 대기 |
-| M4 | D1 DB 계층 (리포지토리 + 파라미터 바인딩) | M1 | 병렬 워커 | `src/core/db.ts`, `tests/db.test.ts` | `npx vitest run tests/db.test.ts` (로컬 SQLite/Miniflare D1 에뮬레이터 CRUD 검증) | 대기 |
-| M5 | Pages Functions API + Tab 6 스튜디오 UI 통합 | M2~M4 | 순차 워커 | `functions/api/**`, `public/**`, `tests/api.test.ts` | `npx vitest run` 전체 + `wrangler pages dev` 로컬 E2E(업로드→편성→드래그 조정→저장→재편성) | 대기 |
+| M1 | 기반 스캐폴드 · D1 스키마 · 헬스체크 | - | 순차 워커 | `package.json`, `tsconfig.json`, `wrangler.jsonc`, `DB/schema.sql`, `src/core/types.ts`, `functions/_middleware.ts`, `functions/api/health.ts`, `public/index.html`, `tests/helpers/mock-d1.ts`, `tests/health.test.ts` | `npm run typecheck`, `npm test`, `npm run build:functions` | ☑ 완료 (2026-12-18) |
+| M2 | 파싱 모듈 (`.xlsx`/`.csv` → 정규화 레코드) | M1 | 병렬 워커 | `src/core/parsing.ts`, `tests/parsing.test.ts` | `node --test tests/parsing.test.ts` + `DB/sample_data/` 44명 회귀 검증 | 대기 |
+| M3 | 조편성 엔진 (다기준 균형 + 이전쌍 최소화) | M1 | 병렬 워커 | `src/core/grouping.ts`, `tests/grouping.test.ts` | `node --test tests/grouping.test.ts` + 목업 44명 편차·중복 감소 검증 | 대기 |
+| M4 | D1 DB 계층 (리포지토리 + 파라미터 바인딩) | M1 | 병렬 워커 | `src/core/db.ts`, `tests/db.test.ts` | `node --test tests/db.test.ts` (`node:sqlite` Mock D1 CRUD 검증) | 대기 |
+| M5 | Pages Functions API + Tab 6 스튜디오 UI 통합 | M2~M4 | 순차 워커 | `functions/api/**`, `public/**`, `scripts/local-dev.ts`, `tests/api.test.ts` | `npm test` 전체 + `scripts/local-dev.ts` 로컬 HTTP E2E + `build:functions` | 대기 |
 | M6 | Cloudflare Pages + 원격 D1 배포 · 최종 감사 · 문서화 | M5 | 순차 + 검증 서브에이전트 | `wrangler.jsonc`, `README.md`, `DEBUG_LOG.md`, `retrospective.md`, `docs/4_FINAL_CHECKLIST.md` | 공개 `.pages.dev` URL 전 과정 E2E + `4_FINAL_CHECKLIST.md` 감사 | 대기 |
 
 ---
@@ -37,16 +37,17 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 - **실행 모드**: 순차 워커 (수정 대상: `package.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`, `DB/schema.sql`, `src/core/types.ts`, `functions/_middleware.ts`, `functions/api/health.ts`, `public/index.html`)
 - **참고 문서**: `docs/2_TECH_SPEC.md` (§2.2, §2.3, §2.4)
 - **구현 항목**:
-  - [ ] `package.json` 초기화 (`xlsx`, `typescript`, `vitest`, `wrangler`, `@cloudflare/workers-types`) 및 `npm install`
-  - [ ] `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc` (`pages_build_output_dir: "public"`, `compatibility_date: "2026-12-18"`, D1 바인딩 `DB` + `preview_database_id: "DB"`) 작성
-  - [ ] `DB/schema.sql` 작성 (`members`, `groupings`, `grouping_assignments` + 인덱스)
-  - [ ] `src/core/types.ts` 공통 타입 정의 (`MemberRecord`, `GroupingParams`, `GroupStats`, `GroupingResult`, `GroupingDetail` 등)
-  - [ ] `functions/_middleware.ts`(보안 헤더 + JSON 에러 래퍼) 및 `functions/api/health.ts`(`SELECT COUNT(*) FROM members`) 작성
-  - [ ] `public/index.html` 최소 플레이스홀더 작성
+  - [x] `package.json` 초기화 및 `npm install` (`node --test` 기반 테스트 스크립트 + `build:functions` 포함)
+  - [x] `tsconfig.json`, `wrangler.jsonc` (`pages_build_output_dir: "./public"`, `compatibility_date: "2026-12-18"`, D1 바인딩 `DB`) 작성
+  - [x] `DB/schema.sql` 작성 (`members`, `groupings`, `grouping_assignments` + 인덱스)
+  - [x] `src/core/types.ts` 공통 타입 정의
+  - [x] `functions/_middleware.ts`(보안 헤더 + JSON 에러 래퍼) 및 `functions/api/health.ts` 작성
+  - [x] `tests/helpers/mock-d1.ts`(`node:sqlite` D1 테스트 하니스) 및 `tests/health.test.ts` 작성
+  - [x] `public/index.html` 최소 플레이스홀더 작성
 - **독립 테스트 및 완료 기준**:
-  - [ ] `npx tsc --noEmit` 통과
-  - [ ] `npx wrangler d1 execute DB --local --file=DB/schema.sql` 성공
-  - [ ] `npx wrangler pages dev public` 기동 후 `GET /api/health` HTTP 200 `{ ok: true, db: "connected", memberCount: 0 }` 응답 확인
+  - [x] `npm run typecheck` (`tsc --noEmit`) 통과
+  - [x] `npm test` (`node --test tests/health.test.ts`) 통과
+  - [x] `npm run build:functions` (`wrangler pages functions build`) 통과 (`_worker.js` 생성)
 
 ---
 
