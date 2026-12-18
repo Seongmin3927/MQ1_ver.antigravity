@@ -23,9 +23,9 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 | ID | 모듈 | 선행 | 실행 모드 | 수정 허용 경로 | 독립 테스트 수단 | 상태 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | M1 | 기반 스캐폴드 · D1 스키마 · 헬스체크 | - | 순차 워커 | `package.json`, `tsconfig.json`, `wrangler.jsonc`, `DB/schema.sql`, `src/core/types.ts`, `functions/_middleware.ts`, `functions/api/health.ts`, `public/index.html`, `tests/helpers/mock-d1.ts`, `tests/health.test.ts` | `npm run typecheck`, `npm test`, `npm run build:functions` | ☑ 완료 (2026-12-18) |
-| M2 | 파싱 모듈 (`.xlsx`/`.csv` → 정규화 레코드) | M1 | 병렬 워커 | `src/core/parsing.ts`, `tests/parsing.test.ts` | `node --test tests/parsing.test.ts` + `DB/sample_data/` 44명 회귀 검증 | 대기 |
-| M3 | 조편성 엔진 (다기준 균형 + 이전쌍 최소화) | M1 | 병렬 워커 | `src/core/grouping.ts`, `tests/grouping.test.ts` | `node --test tests/grouping.test.ts` + 목업 44명 편차·중복 감소 검증 | 대기 |
-| M4 | D1 DB 계층 (리포지토리 + 파라미터 바인딩) | M1 | 병렬 워커 | `src/core/db.ts`, `tests/db.test.ts` | `node --test tests/db.test.ts` (`node:sqlite` Mock D1 CRUD 검증) | 대기 |
+| M2 | 파싱 모듈 (`.xlsx`/`.csv` → 정규화 레코드) | M1 | 병렬 워커 | `src/core/parsing.ts`, `tests/parsing.test.ts` | `node --test tests/parsing.test.ts` + `DB/sample_data/` 44명 회귀 검증 | ☑ 완료 (2026-12-18) |
+| M3 | 조편성 엔진 (다기준 균형 + 이전쌍 최소화) | M1 | 병렬 워커 | `src/core/grouping.ts`, `tests/grouping.test.ts` | `node --test tests/grouping.test.ts` + 목업 44명 편차·중복 감소 검증 | ☑ 완료 (2026-12-18) |
+| M4 | D1 DB 계층 (리포지토리 + 파라미터 바인딩) | M1 | 병렬 워커 | `src/core/db.ts`, `tests/db.test.ts` | `node --test tests/db.test.ts` (`node:sqlite` Mock D1 CRUD 검증) | ☑ 완료 (2026-12-18) |
 | M5 | Pages Functions API + Tab 6 스튜디오 UI 통합 | M2~M4 | 순차 워커 | `functions/api/**`, `public/**`, `scripts/local-dev.ts`, `tests/api.test.ts` | `npm test` 전체 + `scripts/local-dev.ts` 로컬 HTTP E2E + `build:functions` | 대기 |
 | M6 | Cloudflare Pages + 원격 D1 배포 · 최종 감사 · 문서화 | M5 | 순차 + 검증 서브에이전트 | `wrangler.jsonc`, `README.md`, `DEBUG_LOG.md`, `retrospective.md`, `docs/4_FINAL_CHECKLIST.md` | 공개 `.pages.dev` URL 전 과정 E2E + `4_FINAL_CHECKLIST.md` 감사 | 대기 |
 
