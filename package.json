@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
-    "build:functions": "wrangler pages functions build functions --outfile=.wrangler/build/_worker.js --minify",
+    "build:functions": "wrangler pages functions build functions --outdir=.wrangler/build --minify --output-routes-path=.wrangler/build/_routes.json",
     "dev:local": "node scripts/local-dev.ts",
     "dev": "wrangler pages dev public",
     "db:local": "wrangler d1 execute mq1-antigravity-db --local --file=DB/schema.sql",

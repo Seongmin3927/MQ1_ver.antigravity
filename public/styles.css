@@ -1,0 +1,77 @@
+:root {
+  --navy-main: #2F618C;
+  --navy-dark: #254E73;
+  --slate-dark: #456481;
+  --slate-mid: #597899;
+  --blue-light: #ECF4FA;
+  --text-body: #171B1F;
+}
+
+body {
+  font-family: "Inter", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color: var(--text-body);
+  background-color: #F4F7FA;
+  -webkit-font-smoothing: antialiased;
+}
+
+.table-sheet {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-sheet th,
+.table-sheet td {
+  border: 1px solid #D8E2EC;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.drag-card {
+  cursor: grab;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.drag-card:active {
+  cursor: grabbing;
+}
+
+.drag-card.dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+}
+
+.drop-col {
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.drop-col.drag-over {
+  background-color: #ECF4FA !important;
+  border-color: #2F618C !important;
+  box-shadow: 0 0 0 2px rgba(47, 97, 140, 0.25);
+}
+
+.group-preset-btn.is-active {
+  background-color: #2F618C;
+  color: #FFFFFF;
+  border-color: #254E73;
+}
+
+::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EDF2F7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #B8C7D9;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8FA6C0;
+}

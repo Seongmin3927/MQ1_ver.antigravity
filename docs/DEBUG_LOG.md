@@ -48,3 +48,15 @@
     2) 파서: 번들 크기 최소화 및 Workers 호환성을 위해 Web `DecompressionStream('deflate-raw')` 기반 무의존성 순수 TypeScript OOXML/CSV 파서 채택
     3) 로컬 E2E 및 원격 배포: Node HTTP 로컬 서버(`scripts/local-dev.ts`) + `wrangler pages functions build` + `cloudflare_cloudflare` MCP Direct Upload/D1 API 활용
   - 검증 결과: `npm run typecheck`, `npm test` (`tests/health.test.ts`), `npm run build:functions` (`Compiled Worker successfully`) 통과 확인
+
+## [DBG-003] 2026-12-18 | M5 | `wrangler pages functions build --outfile=.wrangler/build/_worker.js` 재실행 시 기존 `multipart/form-data` 출력 파일 충돌
+- **발견 (Symptom & Context)**:
+  - 발생 단계/명령: `M5` / `npm run build:functions` (`wrangler pages functions build functions --outfile=.wrangler/build/_worker.js --minify`) 2회차 실행
+  - 증상 및 핵심 에러 메시지: `X [ERROR] Expected ";" but found ":"` (`_worker.js:2:19: Content-Disposition: form-data; name="metadata"`)
+  - 재현 조건: 이전 빌드에서 생성된 `.wrangler/build/_worker.js`가 디스크에 남아 있는 상태에서 `npm run build:functions`를 재실행할 때
+- **원인 파악 (Root Cause)**:
+  - `wrangler pages functions build --outfile`이 생성하는 파일은 `multipart/form-data` 헤더로 시작하는 번들이며, 기존 `.wrangler/build/_worker.js`가 존재할 경우 재빌드 과정에서 esbuild가 이를 JS 소스로 파싱하려다 구문 오류를 일으킴
+- **해결 (Resolution & Verification)**:
+  - 수정 내용 및 변경 파일: M5 허용 범위 밖인 `package.json`은 수정하지 않고, `npm run build:functions` 실행 전 `.wrangler/build/_worker.js`를 먼저 제거한 뒤 빌드하도록 절차 확립
+  - 검증 결과: `.wrangler/build/_worker.js` 삭제 후 `npm run build:functions` 실행 시 `✨ Compiled Worker successfully` (`.wrangler/build/_worker.js`, `59,334` bytes) 통과
+  - 재발 방지 메모: `M6` 배포 및 빌드 검증 시 `build:functions` 실행 전 `.wrangler/build/_worker.js`를 선제 삭제하거나 `--outdir` 전환 검토
