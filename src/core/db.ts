@@ -13,6 +13,7 @@ import type {
   SaveGroupingInput,
   UpdateGroupingAssignmentsInput,
 } from "./types.ts";
+import type { AttendanceSyncRecord, DemographicsSyncRecord } from "./apps-script.ts";
 
 export class DbConflictError extends Error {
   readonly status = 409;
@@ -67,6 +68,7 @@ interface GroupingAssignmentJoinRow {
   m_prev_group: string | null;
   m_is_custom: number;
   m_active: number;
+  m_can_lead?: number;
   m_created_at: string;
   m_updated_at: string;
 }
@@ -201,6 +203,7 @@ export function rowToMemberRecord(row: MemberRow): MemberRecord {
     prev_group: row.prev_group ?? null,
     is_custom: Boolean(row.is_custom),
     active: Boolean(row.active),
+    can_lead: Boolean(row.can_lead),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -364,6 +367,7 @@ export async function updateMember(
     birth_year?: number | null;
     prev_group?: string | null;
     active?: boolean;
+    can_lead?: boolean;
   }
 ): Promise<MemberRecord> {
   const existing = await db.prepare("SELECT * FROM members WHERE id = ?").bind(id).first<MemberRow>();
@@ -401,13 +405,14 @@ export async function updateMember(
         : null
       : existing.prev_group;
   const nextActive = patch.active !== undefined ? (patch.active ? 1 : 0) : existing.active;
+  const nextCanLead = patch.can_lead !== undefined ? (patch.can_lead ? 1 : 0) : (existing.can_lead ?? 0);
 
   try {
     await db
       .prepare(
-        "UPDATE members SET name = ?, gender = ?, birth_year = ?, age = ?, prev_group = ?, active = ?, updated_at = datetime('now') WHERE id = ?"
+        "UPDATE members SET name = ?, gender = ?, birth_year = ?, age = ?, prev_group = ?, active = ?, can_lead = ?, updated_at = datetime('now') WHERE id = ?"
       )
-      .bind(nextName, nextGender, nextBirthYear, nextAge, nextPrevGroup, nextActive, id)
+      .bind(nextName, nextGender, nextBirthYear, nextAge, nextPrevGroup, nextActive, nextCanLead, id)
       .run();
   } catch (err) {
     if (isUniqueConstraintError(err)) {
@@ -438,6 +443,7 @@ export async function batchUpdateDemographics(
       gender?: Gender;
       age?: number | null;
       birth_year?: number | null;
+      can_lead?: boolean;
     }>;
     activeUpdates?: Array<{ id: string; active: boolean }>;
   }
@@ -468,13 +474,15 @@ export async function batchUpdateDemographics(
     const nextGender = item.gender !== undefined ? item.gender : existing.gender;
     const nextBirthYear = item.birth_year !== undefined ? item.birth_year : existing.birth_year;
     const nextAge = item.age !== undefined ? item.age : existing.age;
+    const nextCanLead =
+      item.can_lead !== undefined ? (item.can_lead ? 1 : 0) : (existing.can_lead ?? 0);
 
     statements.push(
       db
         .prepare(
-          "UPDATE members SET gender = ?, birth_year = ?, age = ?, updated_at = datetime('now') WHERE id = ?"
+          "UPDATE members SET gender = ?, birth_year = ?, age = ?, can_lead = ?, updated_at = datetime('now') WHERE id = ?"
         )
-        .bind(nextGender, nextBirthYear, nextAge, existing.id)
+        .bind(nextGender, nextBirthYear, nextAge, nextCanLead, existing.id)
     );
     updatedMemberIds.add(existing.id);
   }
@@ -501,6 +509,143 @@ export async function batchUpdateDemographics(
     updated: updatedMemberIds.size,
     members,
   };
+}
+
+export async function mergeAttendanceMembers(
+  db: D1Database,
+  records: AttendanceSyncRecord[]
+): Promise<{ inserted: number; updated: number; total: number; members: MemberRecord[] }> {
+  const existingRes = await db.prepare("SELECT * FROM members").bind().all<MemberRow>();
+  const existingByName = new Map<string, MemberRow>();
+  for (const row of existingRes.results ?? []) {
+    existingByName.set(normalizeName(row.name), row);
+  }
+
+  const statements: D1PreparedStatement[] = [];
+  const seenNames = new Set<string>();
+  let inserted = 0;
+  let updated = 0;
+
+  for (const record of records) {
+    const name = normalizeName(record.name ?? "");
+    if (!name) {
+      throw new DbValidationError("멤버 이름은 비어 있을 수 없습니다.");
+    }
+    if (seenNames.has(name)) continue;
+    seenNames.add(name);
+
+    const existing = existingByName.get(name);
+    if (existing) {
+      const nextPrevGroup = record.prev_group ?? existing.prev_group;
+      statements.push(
+        db
+          .prepare(
+            "UPDATE members SET prev_group = ?, attendance_rate = ?, sunday_rate = ?, is_custom = 0, updated_at = datetime('now') WHERE id = ?"
+          )
+          .bind(
+            nextPrevGroup ?? null,
+            record.attendance_rate ?? null,
+            record.sunday_rate ?? null,
+            existing.id
+          )
+      );
+      updated += 1;
+    } else {
+      const id = crypto.randomUUID();
+      statements.push(
+        db
+          .prepare(
+            "INSERT INTO members (id, name, gender, birth_year, age, grade, attendance_rate, sunday_rate, prev_group, is_custom, active) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, ?, 0, 1)"
+          )
+          .bind(
+            id,
+            name,
+            record.attendance_rate ?? null,
+            record.sunday_rate ?? null,
+            record.prev_group ?? null
+          )
+      );
+      inserted += 1;
+    }
+  }
+
+  if (statements.length > 0) {
+    await db.batch(statements);
+  }
+
+  const members = await listMembers(db, { includeInactive: true });
+  return { inserted, updated, total: seenNames.size, members };
+}
+
+export async function mergeDemographicsMembers(
+  db: D1Database,
+  records: DemographicsSyncRecord[]
+): Promise<{ inserted: number; updated: number; total: number; members: MemberRecord[] }> {
+  const existingRes = await db.prepare("SELECT * FROM members").bind().all<MemberRow>();
+  const existingByName = new Map<string, MemberRow>();
+  for (const row of existingRes.results ?? []) {
+    existingByName.set(normalizeName(row.name), row);
+  }
+
+  const statements: D1PreparedStatement[] = [];
+  const seenNames = new Set<string>();
+  let inserted = 0;
+  let updated = 0;
+
+  for (const record of records) {
+    const name = normalizeName(record.name ?? "");
+    if (!name) {
+      throw new DbValidationError("멤버 이름은 비어 있을 수 없습니다.");
+    }
+    assertValidGender(record.gender);
+    if (seenNames.has(name)) continue;
+    seenNames.add(name);
+
+    const existing = existingByName.get(name);
+    if (existing) {
+      const nextGender = record.gender !== null ? record.gender : existing.gender;
+      const hasAgeUpdate = record.age !== null || record.birth_year !== null;
+      const nextBirthYear = hasAgeUpdate ? record.birth_year : existing.birth_year;
+      const nextAge = hasAgeUpdate ? record.age : existing.age;
+      const nextPrevGroup =
+        record.prev_group && (!existing.prev_group || existing.prev_group === "신규")
+          ? record.prev_group
+          : existing.prev_group;
+
+      statements.push(
+        db
+          .prepare(
+            "UPDATE members SET gender = ?, birth_year = ?, age = ?, prev_group = ?, updated_at = datetime('now') WHERE id = ?"
+          )
+          .bind(nextGender ?? null, nextBirthYear ?? null, nextAge ?? null, nextPrevGroup ?? null, existing.id)
+      );
+      updated += 1;
+    } else {
+      const id = crypto.randomUUID();
+      statements.push(
+        db
+          .prepare(
+            "INSERT INTO members (id, name, gender, birth_year, age, grade, attendance_rate, sunday_rate, prev_group, is_custom, active) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, 0, 1)"
+          )
+          .bind(
+            id,
+            name,
+            record.gender ?? null,
+            record.birth_year ?? null,
+            record.age ?? null,
+            record.prev_group ?? null
+          )
+      );
+      inserted += 1;
+    }
+  }
+
+  if (statements.length > 0) {
+    await db.batch(statements);
+  }
+
+  const members = await listMembers(db, { includeInactive: true });
+  return { inserted, updated, total: seenNames.size, members };
 }
 
 async function validateGroupingAssignments(
@@ -617,7 +762,7 @@ export async function getGrouping(
 
   const joined = await db
     .prepare(
-      "SELECT ga.id AS assignment_id, ga.grouping_id AS assignment_grouping_id, ga.member_id AS assignment_member_id, ga.group_no AS assignment_group_no, m.id AS m_id, m.name AS m_name, m.gender AS m_gender, m.birth_year AS m_birth_year, m.age AS m_age, m.grade AS m_grade, m.attendance_rate AS m_attendance_rate, m.sunday_rate AS m_sunday_rate, m.prev_group AS m_prev_group, m.is_custom AS m_is_custom, m.active AS m_active, m.created_at AS m_created_at, m.updated_at AS m_updated_at FROM grouping_assignments ga INNER JOIN members m ON m.id = ga.member_id WHERE ga.grouping_id = ? ORDER BY ga.group_no ASC, m.name ASC"
+      "SELECT ga.id AS assignment_id, ga.grouping_id AS assignment_grouping_id, ga.member_id AS assignment_member_id, ga.group_no AS assignment_group_no, m.id AS m_id, m.name AS m_name, m.gender AS m_gender, m.birth_year AS m_birth_year, m.age AS m_age, m.grade AS m_grade, m.attendance_rate AS m_attendance_rate, m.sunday_rate AS m_sunday_rate, m.prev_group AS m_prev_group, m.is_custom AS m_is_custom, m.active AS m_active, m.can_lead AS m_can_lead, m.created_at AS m_created_at, m.updated_at AS m_updated_at FROM grouping_assignments ga INNER JOIN members m ON m.id = ga.member_id WHERE ga.grouping_id = ? ORDER BY ga.group_no ASC, m.name ASC"
     )
     .bind(id)
     .all<GroupingAssignmentJoinRow>();
@@ -638,6 +783,7 @@ export async function getGrouping(
       prev_group: row.m_prev_group,
       is_custom: row.m_is_custom,
       active: row.m_active,
+      can_lead: row.m_can_lead,
       created_at: row.m_created_at,
       updated_at: row.m_updated_at,
     });

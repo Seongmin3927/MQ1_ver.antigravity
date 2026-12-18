@@ -3,7 +3,9 @@ import type {
   AttendanceCriteria,
   Env,
   GroupingAssignment,
+  GroupingParams,
   GroupingWeights,
+  LockedGroupInput,
   MemberRecord,
 } from "../../../src/core/types.ts";
 import { assignGroups } from "../../../src/core/grouping.ts";
@@ -113,6 +115,111 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       );
     }
 
+    let lockedGroups: LockedGroupInput[] | undefined;
+    let lockedGroupNos: number[] = [];
+    if (body.locked_groups !== undefined && body.locked_groups !== null) {
+      if (!Array.isArray(body.locked_groups)) {
+        return errorResponse("locked_groups는 배열이어야 합니다.", 400, "INVALID_LOCKED_GROUPS");
+      }
+
+      const eligibleIdSet = new Set(eligible.map((m) => m.id));
+      const seenGroupNos = new Set<number>();
+      const seenMemberIds = new Set<string>();
+      const parsedLocked: LockedGroupInput[] = [];
+
+      for (const rawItem of body.locked_groups) {
+        if (typeof rawItem !== "object" || rawItem === null || Array.isArray(rawItem)) {
+          return errorResponse(
+            "locked_groups 항목 형식이 올바르지 않습니다.",
+            400,
+            "INVALID_LOCKED_GROUPS"
+          );
+        }
+        const item = rawItem as Record<string, unknown>;
+        const groupNo = item.group_no;
+        if (typeof groupNo !== "number" || !Number.isInteger(groupNo) || groupNo < 1 || groupNo > k) {
+          return errorResponse(
+            `잠긴 조 번호(group_no)는 1 이상 ${k} 이하의 정수여야 합니다.`,
+            400,
+            "INVALID_LOCKED_GROUPS"
+          );
+        }
+        if (seenGroupNos.has(groupNo)) {
+          return errorResponse(
+            `중복된 잠긴 조 번호입니다: ${groupNo}`,
+            400,
+            "INVALID_LOCKED_GROUPS"
+          );
+        }
+        seenGroupNos.add(groupNo);
+
+        if (!Array.isArray(item.member_ids)) {
+          return errorResponse(
+            "locked_groups 항목의 member_ids는 배열이어야 합니다.",
+            400,
+            "INVALID_LOCKED_GROUPS"
+          );
+        }
+
+        const memberIds: string[] = [];
+        for (const rawMid of item.member_ids) {
+          if (typeof rawMid !== "string" || rawMid.trim().length === 0) {
+            return errorResponse(
+              "locked_groups의 member_ids에는 유효한 문자열 ID가 필요합니다.",
+              400,
+              "INVALID_LOCKED_GROUPS"
+            );
+          }
+          if (!eligibleIdSet.has(rawMid)) {
+            return errorResponse(
+              `잠긴 조에 편성 대상이 아닌 인원이 포함되어 있습니다: ${rawMid}`,
+              400,
+              "INVALID_LOCKED_GROUPS"
+            );
+          }
+          if (seenMemberIds.has(rawMid)) {
+            return errorResponse(
+              `동일한 인원이 여러 잠긴 조에 중복 포함되었습니다: ${rawMid}`,
+              400,
+              "INVALID_LOCKED_GROUPS"
+            );
+          }
+          seenMemberIds.add(rawMid);
+          memberIds.push(rawMid);
+        }
+
+        parsedLocked.push({ group_no: groupNo, member_ids: memberIds });
+      }
+
+      if (parsedLocked.length > 0) {
+        lockedGroupNos = Array.from(seenGroupNos).sort((a, b) => a - b);
+        if (lockedGroupNos.length >= k) {
+          return errorResponse(
+            "모든 조가 잠겨 있어 자동 조 편성을 실행할 수 없습니다. 최소 1개 조의 잠금을 해제해 주세요.",
+            400,
+            "ALL_GROUPS_LOCKED"
+          );
+        }
+        const unlockedMembers = eligible.length - seenMemberIds.size;
+        const unlockedGroups = k - lockedGroupNos.length;
+        if (unlockedMembers === 0) {
+          return errorResponse(
+            "잠긴 조 외에 재편성할 인원이 없습니다.",
+            400,
+            "NO_UNLOCKED_MEMBERS"
+          );
+        }
+        if (unlockedGroups > unlockedMembers) {
+          return errorResponse(
+            "잠기지 않은 인원수보다 잠기지 않은 조 개수가 많을 수 없습니다.",
+            400,
+            "TOO_MANY_GROUPS"
+          );
+        }
+        lockedGroups = parsedLocked;
+      }
+    }
+
     const groupNames =
       Array.isArray(body.group_names) &&
       body.group_names.length === k &&
@@ -127,6 +234,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       weights,
       seed,
       groupNames,
+      lockedGroups,
     });
 
     const assignments: GroupingAssignment[] = [
@@ -139,6 +247,42 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         ? body.title.trim()
         : `${k}개 조 편성 (${new Date().toISOString().slice(0, 10)})`;
 
+    let preservedLeaders: Record<string, string> | undefined;
+    if (lockedGroups && lockedGroups.length > 0 && body.leaders !== undefined && body.leaders !== null) {
+      if (typeof body.leaders !== "object" || Array.isArray(body.leaders)) {
+        return errorResponse("leaders는 객체여야 합니다.", 400, "INVALID_LEADERS");
+      }
+      const lockedMembersByGroup = new Map<number, Set<string>>(
+        lockedGroups.map((lg) => [lg.group_no, new Set(lg.member_ids)])
+      );
+      const nextLeaders: Record<string, string> = {};
+      for (const [rawKey, rawMemberId] of Object.entries(
+        body.leaders as Record<string, unknown>
+      )) {
+        const trimmedKey = rawKey.trim();
+        const groupNo = Number(trimmedKey);
+        if (!Number.isInteger(groupNo) || String(groupNo) !== trimmedKey) continue;
+        const memberSet = lockedMembersByGroup.get(groupNo);
+        if (memberSet && typeof rawMemberId === "string" && memberSet.has(rawMemberId)) {
+          nextLeaders[String(groupNo)] = rawMemberId;
+        }
+      }
+      if (Object.keys(nextLeaders).length > 0) {
+        preservedLeaders = nextLeaders;
+      }
+    }
+
+    const paramsPayload: GroupingParams = {
+      weights: result.weights,
+      seed: result.seed,
+      cost_breakdown: result.cost_breakdown,
+      criteria,
+      prev_pairs_total: result.prev_pairs_total,
+      prev_pairs_together: result.prev_pairs_together,
+      ...(lockedGroupNos.length > 0 ? { locked_groups: lockedGroupNos } : {}),
+      ...(preservedLeaders ? { leaders: preservedLeaders } : {}),
+    };
+
     const hydrateStats = makeHydrateStats(context.env.DB, prevPairs, criteria);
     const grouping = await saveGrouping(
       context.env.DB,
@@ -146,14 +290,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         title,
         num_groups: k,
         group_names: groupNames,
-        params: {
-          weights: result.weights,
-          seed: result.seed,
-          cost_breakdown: result.cost_breakdown,
-          criteria,
-          prev_pairs_total: result.prev_pairs_total,
-          prev_pairs_together: result.prev_pairs_together,
-        },
+        params: paramsPayload,
         score: result.score,
         assignments,
       },

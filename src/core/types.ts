@@ -37,6 +37,7 @@ export interface MemberRow {
   prev_group: string | null;
   is_custom: number;
   active: number;
+  can_lead?: number;
   created_at: string;
   updated_at: string;
 }
@@ -56,6 +57,7 @@ export interface MemberRecord {
   prev_group: string | null;
   is_custom: boolean;
   active: boolean;
+  can_lead: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -92,11 +94,17 @@ export interface CostBreakdown {
   prev: number;
 }
 
+export interface LockedGroupInput {
+  group_no: number;
+  member_ids: string[];
+}
+
 export interface GroupingOptions {
   weights?: Partial<GroupingWeights>;
   criteria?: AttendanceCriteria;
   seed?: number;
   prevPairs?: ReadonlySet<string>;
+  lockedGroups?: ReadonlyArray<LockedGroupInput>;
 }
 
 export interface GroupingParams {
@@ -106,6 +114,8 @@ export interface GroupingParams {
   criteria: AttendanceCriteria;
   prev_pairs_total: number;
   prev_pairs_together: number;
+  locked_groups?: number[];
+  leaders?: Record<string, string>;
 }
 
 export interface GroupStats {
@@ -196,12 +206,14 @@ export interface UpdateMemberInput {
   age_or_birth_year?: number | string | null;
   prev_group?: string | null;
   active?: boolean;
+  can_lead?: boolean;
 }
 
 export interface DemographicsBatchItem {
   name: string;
   gender?: Gender;
   age_or_birth_year?: number | string | null;
+  can_lead?: boolean;
 }
 
 export interface ActiveUpdateItem {
@@ -222,12 +234,14 @@ export interface AutoGroupingRequest {
   weights?: Partial<GroupingWeights>;
   seed?: number;
   title?: string;
+  locked_groups?: LockedGroupInput[];
 }
 
 export interface UpdateGroupingRequest {
   group_names: string[];
   assignments: ManualAssignmentInput[];
   title?: string;
+  locked_groups?: number[];
 }
 
 export interface SaveGroupingInput {

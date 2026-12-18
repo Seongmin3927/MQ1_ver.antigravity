@@ -16,6 +16,7 @@ interface BatchItemNormalized {
   gender?: Gender;
   age?: number | null;
   birth_year?: number | null;
+  can_lead?: boolean;
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -98,6 +99,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         const { age, birth_year } = normalizeAgeInput(itemObj.age_or_birth_year);
         normalized.age = age;
         normalized.birth_year = birth_year;
+      }
+      if ("can_lead" in itemObj) {
+        if (typeof itemObj.can_lead !== "boolean") {
+          throw new DbValidationError("can_lead 값은 boolean이어야 합니다.");
+        }
+        normalized.can_lead = itemObj.can_lead;
       }
       items.push(normalized);
     }

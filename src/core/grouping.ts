@@ -493,27 +493,50 @@ class Searcher {
     this.add(b, ga);
   }
 
-  localSearch(maxPasses: number): number {
+  localSearch(maxPasses: number, movableIndices?: number[]): number {
     let cur = this.cost();
     let improved = true;
     let passes = 0;
+    const indices = movableIndices;
     while (improved && passes < maxPasses) {
       improved = false;
       passes += 1;
-      for (let a = 0; a < this.p.n; a++) {
-        let ga = this.assign[a];
-        for (let b = a + 1; b < this.p.n; b++) {
-          if (this.assign[b] === ga) {
-            continue;
-          }
-          this.swap(a, b);
-          const next = this.cost();
-          if (next < cur - 1e-12) {
-            cur = next;
-            improved = true;
-            ga = this.assign[a];
-          } else {
+      if (indices) {
+        for (let ia = 0; ia < indices.length; ia++) {
+          const a = indices[ia];
+          let ga = this.assign[a];
+          for (let ib = ia + 1; ib < indices.length; ib++) {
+            const b = indices[ib];
+            if (this.assign[b] === ga) {
+              continue;
+            }
             this.swap(a, b);
+            const next = this.cost();
+            if (next < cur - 1e-12) {
+              cur = next;
+              improved = true;
+              ga = this.assign[a];
+            } else {
+              this.swap(a, b);
+            }
+          }
+        }
+      } else {
+        for (let a = 0; a < this.p.n; a++) {
+          let ga = this.assign[a];
+          for (let b = a + 1; b < this.p.n; b++) {
+            if (this.assign[b] === ga) {
+              continue;
+            }
+            this.swap(a, b);
+            const next = this.cost();
+            if (next < cur - 1e-12) {
+              cur = next;
+              improved = true;
+              ga = this.assign[a];
+            } else {
+              this.swap(a, b);
+            }
           }
         }
       }
@@ -546,6 +569,34 @@ function initialAssignment(n: number, k: number, rng: () => number): number[] {
   const assign = new Array<number>(n).fill(0);
   for (let pos = 0; pos < n; pos++) {
     assign[idx[pos]] = pos % k;
+  }
+  return assign;
+}
+
+function initialAssignmentWithLocks(
+  n: number,
+  rng: () => number,
+  pinnedByIdx: ReadonlyMap<number, number>,
+  unlockedGroups: ReadonlyArray<number>,
+  freeIndices: ReadonlyArray<number>
+): number[] {
+  const assign = new Array<number>(n).fill(0);
+  for (const [idx, g] of pinnedByIdx.entries()) {
+    assign[idx] = g;
+  }
+  if (freeIndices.length === 0) {
+    return assign;
+  }
+  const shuffled = [...freeIndices];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = shuffled[i];
+    shuffled[i] = shuffled[j];
+    shuffled[j] = tmp;
+  }
+  const uLen = unlockedGroups.length;
+  for (let pos = 0; pos < shuffled.length; pos++) {
+    assign[shuffled[pos]] = unlockedGroups[pos % uLen];
   }
   return assign;
 }
@@ -717,19 +768,87 @@ export function assignGroups(
       ? Math.max(0, Math.trunc(opts.maxSwapPasses))
       : 12;
 
-  let bestAssign: number[] | null = null;
-  let bestCost = Infinity;
-  for (let r = 0; r < nRestarts; r++) {
-    const init = initialAssignment(n, k, rng);
-    const searcher = new Searcher(problem, init);
-    const c = searcher.localSearch(maxSwapPasses);
-    if (c < bestCost) {
-      bestCost = c;
-      bestAssign = [...searcher.assign];
-    }
-  }
+  const hasLockedGroups = Array.isArray(opts?.lockedGroups) && opts.lockedGroups.length > 0;
+  let finalAssign: number[];
 
-  const finalAssign = bestAssign ?? initialAssignment(n, k, rng);
+  if (hasLockedGroups) {
+    const lockedGroupSet = new Set<number>();
+    const idToIdx = new Map<string, number>();
+    for (let i = 0; i < n; i++) {
+      idToIdx.set(members[i].id, i);
+    }
+    const pinnedByIdx = new Map<number, number>();
+
+    for (const lg of opts!.lockedGroups!) {
+      if (!Number.isInteger(lg.group_no) || lg.group_no < 1 || lg.group_no > k) {
+        throw new Error(`잠긴 조 번호(${lg.group_no})는 1 이상 ${k} 이하의 정수여야 합니다.`);
+      }
+      if (lockedGroupSet.has(lg.group_no)) {
+        throw new Error(`중복된 잠긴 조 번호입니다: ${lg.group_no}`);
+      }
+      lockedGroupSet.add(lg.group_no);
+      const g0 = lg.group_no - 1;
+      for (const memberId of lg.member_ids) {
+        const idx = idToIdx.get(memberId);
+        if (idx === undefined) continue;
+        if (pinnedByIdx.has(idx)) {
+          throw new Error(`동일한 멤버가 여러 잠긴 조에 중복 지정되었습니다: ${memberId}`);
+        }
+        pinnedByIdx.set(idx, g0);
+      }
+    }
+
+    const unlockedGroups: number[] = [];
+    for (let g = 0; g < k; g++) {
+      if (!lockedGroupSet.has(g + 1)) {
+        unlockedGroups.push(g);
+      }
+    }
+    const freeIndices: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (!pinnedByIdx.has(i)) {
+        freeIndices.push(i);
+      }
+    }
+
+    if (unlockedGroups.length === 0 && freeIndices.length > 0) {
+      throw new Error(
+        "모든 조가 잠겨 있어 나머지 인원을 재편성할 수 없습니다. 최소 1개 조의 잠금을 해제해 주세요."
+      );
+    }
+
+    if (freeIndices.length === 0) {
+      finalAssign = initialAssignmentWithLocks(n, rng, pinnedByIdx, unlockedGroups, freeIndices);
+    } else {
+      let bestAssign: number[] | null = null;
+      let bestCost = Infinity;
+      for (let r = 0; r < nRestarts; r++) {
+        const init = initialAssignmentWithLocks(n, rng, pinnedByIdx, unlockedGroups, freeIndices);
+        const searcher = new Searcher(problem, init);
+        const c = searcher.localSearch(maxSwapPasses, freeIndices);
+        if (c < bestCost) {
+          bestCost = c;
+          bestAssign = [...searcher.assign];
+        }
+      }
+      finalAssign =
+        bestAssign ?? initialAssignmentWithLocks(n, rng, pinnedByIdx, unlockedGroups, freeIndices);
+    }
+  } else {
+    let bestAssign: number[] | null = null;
+    let bestCost = Infinity;
+    for (let r = 0; r < nRestarts; r++) {
+      const init = initialAssignment(n, k, rng);
+      const searcher = new Searcher(problem, init);
+      const c = searcher.localSearch(maxSwapPasses);
+      if (c < bestCost) {
+        bestCost = c;
+        bestAssign = [...searcher.assign];
+      }
+    }
+
+    finalAssign = bestAssign ?? initialAssignment(n, k, rng);
+  }
   const { cost, breakdown, prevTogether } = problem.score(finalAssign);
   const stats = computeGroupStats(
     members,

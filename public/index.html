@@ -19,7 +19,7 @@
           <i data-lucide="shuffle" class="w-5 h-5 text-white"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">청년부 조편성 스튜디오</h1>
+          <h1 class="fs-title-main text-lg sm:text-xl font-bold tracking-tight leading-snug">청년부 조편성 스튜디오</h1>
           <div class="flex items-center gap-2 text-xs text-blue-100/90 mt-0.5 flex-wrap">
             <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/15 text-white font-medium">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
@@ -46,6 +46,11 @@
           <i data-lucide="upload" class="w-4 h-4"></i>
           <span>파일 업로드 (.xlsx/.csv)</span>
         </button>
+
+        <button id="btnOpenSettingsDrawer" type="button" aria-haspopup="dialog" aria-controls="settingsDrawer" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#254E73] hover:bg-white/20 text-white border border-white/20 text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>설정</span>
+        </button>
       </div>
     </div>
   </header>
@@ -58,7 +63,7 @@
       <div class="w-12 h-12 mx-auto rounded-2xl bg-[#ECF4FA] text-[#2F618C] flex items-center justify-center">
         <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
       </div>
-      <h2 class="text-base sm:text-lg font-bold text-[#254E73]">Step 1. 인적사항 · 출석부 파일을 업로드해 주세요</h2>
+      <h2 class="fs-title-empty text-base sm:text-lg font-bold text-[#254E73]">Step 1. 인적사항 · 출석부 파일을 업로드해 주세요</h2>
       <p class="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
         인적사항(<code class="px-1.5 py-0.5 bg-slate-100 rounded text-[#254E73]">기존조 · 이름 · 성별 · 나이_또는_출생연도</code>)과
         출석부(4개 분기 시트) <code class="px-1.5 py-0.5 bg-slate-100 rounded text-[#254E73]">.xlsx / .csv</code> 파일을 업로드하면
@@ -79,11 +84,11 @@
       <div class="bg-white rounded-xl shadow-sm border border-[#D8E2EC] overflow-hidden">
         <div class="bg-[#2F618C] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-sm sm:text-base font-bold flex items-center gap-1.5">
+            <h2 class="fs-title-section text-sm sm:text-base font-bold flex items-center gap-1.5">
               <span>🔀</span>
               <span>다음 해 조 편성 스튜디오</span>
             </h2>
-            <span id="groupingTargetBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-white/15 font-medium">대상 0명 (제외 0명)</span>
+            <span id="groupingTargetBadge" class="fs-metrics-inline text-[11px] px-2 py-0.5 rounded-full bg-white/15 font-medium">대상 0명 (제외 0명)</span>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <button id="btnSaveManualGrouping" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/15 hover:bg-white/25 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold text-white transition">
@@ -173,12 +178,12 @@
       <div class="bg-white rounded-xl shadow-sm border border-[#D8E2EC] overflow-hidden flex flex-col">
         <div class="px-4 py-3 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <h3 class="text-xs sm:text-sm font-bold text-[#254E73]">📋 새 조별 균형 요약표</h3>
+            <h3 class="fs-title-sub text-xs sm:text-sm font-bold text-[#254E73]">📋 새 조별 균형 요약표</h3>
             <span id="unsavedBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
               미저장 변경사항
             </span>
           </div>
-          <span id="groupingOverlapTotal" class="text-xs font-semibold text-[#254E73]">기존 조 겹침 쌍 합계: 0쌍</span>
+          <span id="groupingOverlapTotal" class="fs-metrics-inline text-xs font-semibold text-[#254E73]">기존 조 겹침 쌍 합계: 0쌍</span>
         </div>
         <div class="overflow-x-auto flex-1">
           <table id="tableGroupingSummary" class="table-sheet text-center"></table>
@@ -189,17 +194,23 @@
       <div class="bg-white rounded-xl shadow-sm border border-[#D8E2EC] overflow-hidden">
         <div class="px-4 py-3 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-lg sm:text-xl font-extrabold text-[#254E73] flex items-center gap-2">
+            <h3 class="fs-title-board text-lg sm:text-xl font-extrabold text-[#254E73] flex items-center gap-2">
               <span>🧩</span>
               <span>조 편성 보드 (드래그 앤 드롭으로 조 이동)</span>
             </h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1">각 인물 블록을 다른 조 열로 끌어다 놓거나, 카드 우측 선택 메뉴로 간편하게 조를 변경할 수 있습니다. 조 이름은 직접 수정 가능합니다.</p>
+            <p class="fs-board-desc text-xs sm:text-sm text-slate-600 mt-1">각 인물 블록을 다른 조 열로 끌어다 놓거나, 카드 우측 선택 메뉴로 간편하게 조를 변경할 수 있습니다. 조 이름은 직접 수정 가능합니다.</p>
           </div>
-          <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold text-slate-600">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#127333]"></span>상(100)</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>중(70)</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#C4211F]"></span>하(30)</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#64748B]"></span>0%(0)</span>
+          <div class="flex flex-col items-end justify-between gap-2 shrink-0 ml-auto">
+            <div class="fs-board-legend flex flex-wrap items-center gap-3 text-xs sm:text-sm font-semibold text-slate-600">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#127333]"></span>상(100)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>중(70)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#C4211F]"></span>하(30)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#64748B]"></span>0%(0)</span>
+            </div>
+            <button id="btnDownloadBoardImage" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2F618C] hover:bg-[#254E73] text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="image-down" class="w-3.5 h-3.5"></i>
+              <span>이미지로 다운</span>
+            </button>
           </div>
         </div>
 
@@ -209,10 +220,10 @@
         <div id="excludedDropZone" class="drop-col mx-4 mb-4 p-3.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/90 transition">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-slate-700">🚫 편성 제외 인원</span>
-              <span id="excludedTrayCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0명</span>
+              <span class="fs-board-desc text-xs font-bold text-slate-700">🚫 편성 제외 인원</span>
+              <span id="excludedTrayCount" class="fs-metrics-inline text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0명</span>
             </div>
-            <span class="text-[11px] text-slate-500">인물 블록을 여기로 드래그하거나 카드의 × 버튼으로 즉시 제외 · 클릭/드래그로 다시 포함</span>
+            <span class="fs-board-desc text-[11px] text-slate-500">인물 블록을 여기로 드래그하거나 카드의 × 버튼으로 즉시 제외 · 클릭/드래그로 다시 포함</span>
           </div>
           <div id="excludedTrayList" class="flex flex-wrap gap-2 min-h-[32px] items-center"></div>
         </div>
@@ -355,6 +366,7 @@
               <th class="w-40">성별</th>
               <th class="w-40">나이 또는 출생연도</th>
               <th>인식 결과</th>
+              <th class="w-24">조장 가능</th>
             </tr>
           </thead>
           <tbody id="demoModalTbody"></tbody>
@@ -365,6 +377,426 @@
         <span id="demoModalSummary" class="text-xs font-semibold text-[#254E73]"></span>
         <button id="btnSaveDemoModal" type="button" class="px-4 py-1.5 rounded-lg bg-[#2F618C] hover:bg-[#254E73] text-white text-xs font-bold transition">저장 및 닫기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Right Slide-Over Settings Drawer -->
+  <div id="settingsDrawerRoot" class="settings-drawer-root" aria-hidden="true">
+    <div id="settingsDrawerBackdrop" class="settings-drawer-backdrop"></div>
+    <aside id="settingsDrawer" class="settings-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="settingsDrawerTitle">
+      <div class="bg-[#2F618C] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <h3 id="settingsDrawerTitle" class="text-base font-bold">스튜디오 설정</h3>
+        </div>
+        <button id="btnCloseSettingsDrawer" type="button" aria-label="설정 창 닫기" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3.5 overflow-y-auto flex-1 bg-[#F8FBFD]">
+        <section id="settingsSectionAppsScript" data-settings-section="apps-script" class="bg-white rounded-xl border border-[#D8E2EC] p-4 shadow-sm">
+          <button id="btnToggleAppsScriptSection" type="button" aria-expanded="false" aria-controls="appsScriptSectionBody" class="w-full flex items-center justify-between gap-2 text-left group">
+            <span class="text-sm font-bold text-[#254E73] group-hover:text-[#2F618C] transition">📊 Google 스프레드시트 연동</span>
+            <span class="inline-flex items-center gap-1.5 shrink-0">
+              <span id="appsScriptStatusBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">미연결</span>
+              <span id="appsScriptSectionChevron" class="text-xs text-slate-400 transition-transform">▸</span>
+            </span>
+          </button>
+
+          <div id="appsScriptSectionBody" class="hidden pt-3 mt-3 border-t border-slate-100 space-y-3">
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Google Apps Script 웹 앱 URL을 연결해 스프레드시트의 출석부 또는 인적사항 데이터를 불러와 Cloudflare D1에 병합합니다.
+          </p>
+          <div id="appsScriptSyncMeta" class="hidden text-[11px] text-[#254E73] bg-[#ECF4FA] border border-[#C6DDF0] rounded-lg px-2.5 py-1.5 font-medium"></div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btnOpenAppsScriptImportFlow" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2F618C] hover:bg-[#254E73] text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>스프레드시트에서 불러오기</span>
+            </button>
+            <button id="btnClearAppsScriptUrl" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-semibold text-slate-600 transition">
+              연결 해제
+            </button>
+          </div>
+
+          <div id="appsScriptImportPanel" class="hidden rounded-xl border border-[#BFD4E6] bg-[#F8FBFD] p-3 space-y-3">
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-[#254E73]">1. 불러올 데이터 선택 (중복 선택 가능)</div>
+
+              <label class="flex items-center gap-3 p-3 rounded-lg border border-[#D8E2EC] bg-white hover:border-[#2F618C]/50 cursor-pointer transition">
+                <input id="chkAppsScriptAttendance" type="checkbox" name="appsScriptImportType" value="attendance" class="apps-script-type-chk accent-[#2F618C]" checked />
+                <div class="min-w-0 flex-1">
+                  <div class="apps-script-type-title text-[#171B1F]">출석부</div>
+                </div>
+              </label>
+
+              <div class="flex items-center gap-3 p-3 rounded-lg border border-[#D8E2EC] bg-white hover:border-[#2F618C]/50 transition">
+                <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                  <input id="chkAppsScriptDemographics" type="checkbox" name="appsScriptImportType" value="demographics" class="apps-script-type-chk accent-[#2F618C]" />
+                  <div class="min-w-0 flex-1">
+                    <div class="apps-script-type-title text-[#171B1F]">인적 사항</div>
+                  </div>
+                </label>
+                <div id="demographicsHelpWrap" class="apps-script-help-wrap shrink-0 self-center">
+                  <button id="btnDemographicsFormatHelp" type="button" aria-label="인적 사항 양식 안내" aria-describedby="demographicsFormatTooltip" class="w-7 h-7 rounded-full bg-[#ECF4FA] hover:bg-[#2F618C] text-[#254E73] hover:text-white border border-[#BFD4E6] text-sm font-extrabold inline-flex items-center justify-center transition">?</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div id="appsScriptSeparateUrlWrap" class="hidden flex items-center gap-1.5 pb-0.5">
+                <input id="chkAppsScriptSeparateUrls" type="checkbox" class="accent-[#2F618C] w-3.5 h-3.5" />
+                <label for="chkAppsScriptSeparateUrls" class="text-[11px] font-semibold text-[#254E73] cursor-pointer">출석부 · 인적 사항 URL 따로 입력</label>
+              </div>
+              <label id="appsScriptUrlLabel" for="appsScriptUrlInput" class="block text-xs font-bold text-[#254E73]">2. Apps Script 웹 앱 URL (출석부)</label>
+              <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F618C]/30 focus:border-[#2F618C]" />
+              <div id="appsScriptDemoUrlWrap" class="hidden space-y-1 pt-1">
+                <label for="appsScriptDemoUrlInput" class="block text-xs font-bold text-[#254E73]">3. Apps Script 웹 앱 URL (인적 사항)</label>
+                <input id="appsScriptDemoUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F618C]/30 focus:border-[#2F618C]" />
+              </div>
+              <p class="text-[10px] text-slate-500">URL은 이 브라우저(localStorage)에만 저장되며 서버 DB에 남지 않습니다.</p>
+            </div>
+
+            <div id="appsScriptErrorBox" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700 leading-relaxed"></div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button id="btnCancelAppsScriptImport" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition">취소</button>
+              <button id="btnRunAppsScriptSync" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2F618C] hover:bg-[#254E73] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition">
+                <span>선택한 데이터 연동</span>
+              </button>
+            </div>
+          </div>
+
+          <details id="appsScriptGuideDetails" class="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
+            <summary class="apps-script-guide-summary cursor-pointer font-semibold text-[#254E73] select-none flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 min-w-0">
+                <span class="guide-chevron text-[10px] transition-transform shrink-0">▸</span>
+                <span class="truncate">Code.gs 코드 보기 &amp; 배포 방법 (시각 가이드)</span>
+              </span>
+              <button id="btnExpandDeployGuide" type="button" title="시각 가이드 크게 보기" aria-label="시각 가이드 크게 보기" class="inline-flex items-center justify-center w-6 h-6 rounded hover:bg-[#ECF4FA] text-[#254E73] text-sm leading-none shrink-0 transition">⛶</button>
+            </summary>
+            <div class="mt-2.5 space-y-2.5 text-[11px] text-slate-600 leading-relaxed">
+              <div id="appsScriptDeploySlot">
+                <div id="appsScriptDeployPlayer" class="visual-guide-player is-light" data-vg-interval="5800">
+                <div class="vg-stage">
+                  <!-- Scene 0: Google Sheets > 확장 프로그램 > Apps Script (2-step click) -->
+                  <div class="vg-scene is-active" data-scene="0" data-vg-target-step1=".vg-menu-active" data-vg-target-step2=".vg-gs-drop-item.is-focus">
+                    <div class="vg-gs-window">
+                      <div class="vg-gs-top">
+                        <span class="vg-gs-logo">📊</span>
+                        <span class="vg-gs-title">청년부 출석부</span>
+                      </div>
+                      <div class="vg-gs-menubar">
+                        <span>파일</span><span>수정</span><span>보기</span><span>삽입</span>
+                        <span class="vg-menu-ext-wrap">
+                          <span class="vg-menu-active">확장 프로그램</span>
+                          <div class="vg-gs-dropdown">
+                            <div class="vg-gs-drop-item is-focus">🧩 Apps Script</div>
+                            <div class="vg-gs-drop-item">부가기능</div>
+                          </div>
+                        </span>
+                      </div>
+                      <div class="vg-gs-grid">
+                        <div class="vg-gs-row is-head"><span>조</span><span>이름</span><span>주일예배</span><span>오후</span></div>
+                        <div class="vg-gs-row"><span>1조</span><span>홍길동</span><span>☑</span><span>☑</span></div>
+                        <div class="vg-gs-row"><span>2조</span><span>김영희</span><span>☑</span><span>☐</span></div>
+                      </div>
+                    </div>
+                    <div class="vg-ripple vg-ripple-step1"></div>
+                    <div class="vg-ripple vg-ripple-step2"></div>
+                    <div class="vg-cursor vg-cursor-two-step" style="--from-x:50%;--from-y:55%;">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1l14 9-6 1.5-2.5 6.5z" fill="#111827" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="vg-caption">1/3 상단 <strong>확장 프로그램</strong> 클릭 → 열린 메뉴에서 <strong>Apps Script</strong> 클릭</div>
+                  </div>
+
+                  <!-- Scene 1: Apps Script Editor Paste & Save -->
+                  <div class="vg-scene" data-scene="1" data-vg-target=".vg-ide-save-btn">
+                    <div class="vg-ide-window">
+                      <div class="vg-ide-top">
+                        <span class="font-bold">Apps Script</span>
+                        <span class="vg-ide-deploy-pill">배포 ▾</span>
+                      </div>
+                      <div class="vg-ide-toolbar">
+                        <span class="vg-ide-file">Code.gs</span>
+                        <span class="vg-ide-save-btn">💾 저장</span>
+                        <span class="vg-ide-saved-badge">저장됨 ✓</span>
+                      </div>
+                      <div class="vg-ide-code">
+                        <div><span class="text-sky-300">function</span> <span class="text-amber-200">doGet</span>(e) {</div>
+                        <div class="pl-3">var type = e?.parameter?.type;</div>
+                        <div class="pl-3 vg-code-flash">return ContentService.createTextOutput(...);</div>
+                        <div>}</div>
+                      </div>
+                    </div>
+                    <div class="vg-ripple" style="--to-x:39%;--to-y:28%;"></div>
+                    <div class="vg-cursor" style="--from-x:70%;--from-y:70%;--to-x:39%;--to-y:28%;">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1l14 9-6 1.5-2.5 6.5z" fill="#111827" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="vg-caption">2/3 아래 <strong>Code.gs 붙여넣기</strong> 후 <strong>💾 저장</strong> 클릭</div>
+                  </div>
+
+                  <!-- Scene 2: Deploy > Web App > Everyone > Copy URL -->
+                  <div class="vg-scene" data-scene="2" data-vg-target=".vg-copy-pill">
+                    <div class="vg-deploy-window">
+                      <div class="vg-deploy-modal">
+                        <div class="vg-deploy-title">새 배포 — 유형: 웹 앱</div>
+                        <div class="vg-deploy-field">
+                          <span>액세스 권한</span>
+                          <span class="vg-deploy-everyone">모든 사용자 ✓</span>
+                        </div>
+                        <div class="vg-deploy-url-box">
+                          <span class="truncate">https://script.google.com/macros/s/.../exec</span>
+                          <span class="vg-copy-pill">복사 ✓</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="vg-ripple" style="--to-x:81%;--to-y:63%;"></div>
+                    <div class="vg-cursor" style="--from-x:42%;--from-y:32%;--to-x:81%;--to-y:63%;">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1l14 9-6 1.5-2.5 6.5z" fill="#111827" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="vg-caption">3/3 <strong>웹 앱(모든 사용자)</strong> 배포 후 <strong>/exec URL</strong> 복사</div>
+                  </div>
+                </div>
+
+                <div class="vg-controls">
+                  <div class="vg-steps">
+                    <button type="button" class="vg-step-btn is-active" data-vg-goto="0">1. 열기</button>
+                    <button type="button" class="vg-step-btn" data-vg-goto="1">2. 저장</button>
+                    <button type="button" class="vg-step-btn" data-vg-goto="2">3. 배포</button>
+                  </div>
+                  <button type="button" class="vg-play-btn" data-vg-toggle aria-label="재생 또는 일시정지">⏸ 일시정지</button>
+                </div>
+                <div class="vg-progress"><div class="vg-progress-fill"></div></div>
+              </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="font-bold text-[#254E73]">Code.gs (출석부 · 인적 사항 겸용)</span>
+                <button id="btnCopyAppsScriptCode" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-blue-50 border border-[#BFD4E6] text-[#254E73] text-[11px] font-bold transition">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                  <span>Code.gs 복사</span>
+                </button>
+              </div>
+              <pre id="appsScriptCodePreview" class="p-2.5 rounded-lg bg-[#171B1F] text-slate-100 text-[10px] leading-relaxed overflow-x-auto max-h-40 font-mono"></pre>
+            </div>
+          </details>
+          </div>
+        </section>
+
+        <section id="settingsSectionFontSize" data-settings-section="font-size" class="bg-white rounded-xl border border-[#D8E2EC] p-4 shadow-sm">
+          <button id="btnToggleFontSizeSection" type="button" aria-expanded="false" aria-controls="fontSizeSectionBody" class="w-full flex items-center justify-between gap-2 text-left group">
+            <span class="text-sm font-bold text-[#254E73] group-hover:text-[#2F618C] transition">🔤 글자 크기 조절</span>
+            <span class="inline-flex items-center gap-1.5 shrink-0">
+              <span id="fontSizeStatusBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">기본 100%</span>
+              <span id="fontSizeSectionChevron" class="text-xs text-slate-400 transition-transform">▸</span>
+            </span>
+          </button>
+
+          <div id="fontSizeSectionBody" class="hidden pt-3 mt-3 border-t border-slate-100 space-y-3.5">
+            <p class="text-xs text-slate-500 leading-relaxed">
+              글자 크기를 조절하면 보드 열 수·카드·표 간격이 자동으로 맞춰집니다. 설정 창 크기는 고정됩니다.
+            </p>
+
+            <div class="rounded-xl border border-[#BFD4E6] bg-[#F8FBFD] p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="fontScaleGlobal" class="text-xs font-bold text-[#254E73]">전체 글자 크기</label>
+                <span id="fontScaleGlobalVal" class="text-xs font-extrabold text-[#2F618C] tabular-nums">100%</span>
+              </div>
+              <input id="fontScaleGlobal" type="range" min="80" max="140" step="5" value="100" class="font-scale-slider w-full" />
+              <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+                <button type="button" class="font-preset-btn py-1 text-[11px] font-bold rounded-md border border-slate-300 bg-white text-slate-600 hover:bg-blue-50 transition" data-font-preset="90">90%</button>
+                <button type="button" class="font-preset-btn is-active py-1 text-[11px] font-bold rounded-md border border-slate-300 bg-white text-slate-600 hover:bg-blue-50 transition" data-font-preset="100">100%</button>
+                <button type="button" class="font-preset-btn py-1 text-[11px] font-bold rounded-md border border-slate-300 bg-white text-slate-600 hover:bg-blue-50 transition" data-font-preset="115">115%</button>
+                <button type="button" class="font-preset-btn py-1 text-[11px] font-bold rounded-md border border-slate-300 bg-white text-slate-600 hover:bg-blue-50 transition" data-font-preset="130">130%</button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+              <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">영역별 세부 조절 (80% ~ 150%)</div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="fontScaleTitle" class="text-xs font-semibold text-slate-700">제목 · 헤더</label>
+                  <span id="fontScaleTitleVal" class="text-[11px] font-bold text-[#254E73] tabular-nums">100%</span>
+                </div>
+                <input id="fontScaleTitle" type="range" min="80" max="150" step="5" value="100" class="font-scale-slider w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="fontScaleGroupName" class="text-xs font-semibold text-slate-700">조 이름</label>
+                  <span id="fontScaleGroupNameVal" class="text-[11px] font-bold text-[#254E73] tabular-nums">100%</span>
+                </div>
+                <input id="fontScaleGroupName" type="range" min="80" max="150" step="5" value="100" class="font-scale-slider w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="fontScaleMemberName" class="text-xs font-semibold text-slate-700">인물 이름</label>
+                  <span id="fontScaleMemberNameVal" class="text-[11px] font-bold text-[#254E73] tabular-nums">100%</span>
+                </div>
+                <input id="fontScaleMemberName" type="range" min="80" max="150" step="5" value="100" class="font-scale-slider w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="fontScaleMetrics" class="text-xs font-semibold text-slate-700">수치 · 통계 (요약표/점수/성비)</label>
+                  <span id="fontScaleMetricsVal" class="text-[11px] font-bold text-[#254E73] tabular-nums">100%</span>
+                </div>
+                <input id="fontScaleMetrics" type="range" min="80" max="150" step="5" value="100" class="font-scale-slider w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="fontScaleBoardMeta" class="text-xs font-semibold text-slate-700">보드 보조 정보 (배지/출석/이동)</label>
+                  <span id="fontScaleBoardMetaVal" class="text-[11px] font-bold text-[#254E73] tabular-nums">100%</span>
+                </div>
+                <input id="fontScaleBoardMeta" type="range" min="80" max="150" step="5" value="100" class="font-scale-slider w-full" />
+              </div>
+            </div>
+
+            <button id="btnResetFontScales" type="button" class="w-full py-1.5 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">↺ 기본값 초기화 (100%)</button>
+          </div>
+        </section>
+
+        <section id="settingsSectionLeaders" data-settings-section="leaders" class="bg-white rounded-xl border border-[#D8E2EC] p-4 shadow-sm">
+          <button id="btnToggleLeadersSection" type="button" aria-expanded="false" aria-controls="leadersSectionBody" class="w-full flex items-center justify-between gap-2 text-left group">
+            <span class="text-sm font-bold text-[#254E73] group-hover:text-[#2F618C] transition">👑 조장 설정</span>
+            <span class="inline-flex items-center gap-1.5 shrink-0">
+              <span id="leadersStatusBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">미설정</span>
+              <span id="leadersSectionChevron" class="text-xs text-slate-400 transition-transform">▸</span>
+            </span>
+          </button>
+
+          <div id="leadersSectionBody" class="hidden pt-3 mt-3 border-t border-slate-100 space-y-3.5">
+            <div class="rounded-xl border border-[#BFD4E6] bg-[#F8FBFD] p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="chkHighlightCanLead" class="text-xs font-bold text-[#254E73] cursor-pointer">조장 가능 인원 테두리 강조</label>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input id="chkHighlightCanLead" type="checkbox" class="sr-only peer" />
+                  <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-teal-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+                </label>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="canLeadCountHint" class="text-slate-500">조장 가능 체크 인원 0명</span>
+                <button id="btnOpenDemoFromLeaders" type="button" class="font-bold text-[#2F618C] hover:underline shrink-0">인물 정보에서 체크 →</button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div>
+                <div class="text-xs font-bold text-[#254E73]">조장 지정 (조당 1명 · 선택 시 조 최상단 자동 배열)</div>
+                <p class="text-[11px] text-slate-500 mt-0.5">선택한 인물은 속한 조의 맨 위에 고정되며, 다른 조로 이동하면 지정이 자동 해제됩니다.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="leaderQuickMemberSelect" aria-label="조장으로 지정할 인물 선택" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F618C]/30">
+                  <option value="">인물을 선택하세요</option>
+                </select>
+                <button id="btnAssignQuickLeader" type="button" class="px-3 py-1.5 rounded-lg bg-[#2F618C] hover:bg-[#254E73] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shrink-0 transition">지정</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-500">현재 조별 조장</div>
+              <div id="leaderPerGroupList" class="space-y-1.5"></div>
+            </div>
+
+            <button id="btnClearAllLeaders" type="button" class="w-full py-1.5 px-3 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition">조장 지정 전체 해제</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-slate-500">화면 설정은 이 브라우저에 자동 저장됩니다.</span>
+        <button id="btnFooterCloseSettingsDrawer" type="button" class="px-4 py-1.5 rounded-lg bg-[#2F618C] hover:bg-[#254E73] text-white text-xs font-bold transition">닫기</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Portaled 2x Demographics Format Visual Guide Tooltip -->
+  <div id="demographicsFormatTooltip" role="tooltip" class="apps-script-tooltip is-large">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <span class="font-bold text-amber-200 text-sm">인적 사항 양식 위치 안내</span>
+      <span class="text-xs text-slate-400">GIF 가이드 · 단계 클릭 가능</span>
+    </div>
+    <div id="demoGuidePlayer" class="visual-guide-player is-large" data-vg-interval="4800">
+      <div class="vg-stage">
+        <!-- Scene 0: Step 1 Real Screenshot -->
+        <div class="vg-scene is-active" data-scene="0" data-vg-target=".vg-target-box">
+          <img src="/assets/guide-demo-step1.png" alt="상단 성별·나이 입력 / 엑셀 버튼 위치" class="vg-screenshot" />
+          <div class="vg-target-box" style="left:75.26%;top:17.64%;width:13.59%;height:3.73%;"></div>
+          <div class="vg-ripple" style="--to-x:82.05%;--to-y:19.51%;"></div>
+          <div class="vg-cursor" style="--from-x:56%;--from-y:72%;--to-x:82.05%;--to-y:19.51%;">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1l14 9-6 1.5-2.5 6.5z" fill="#111827" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="vg-caption">1/3 상단 <strong>'성별·나이 입력 / 엑셀'</strong> 버튼 클릭</div>
+        </div>
+
+        <!-- Scene 1: Step 2 Real Modal Screenshot -->
+        <div class="vg-scene" data-scene="1" data-vg-target=".vg-target-box">
+          <img src="/assets/guide-demo-step2.png" alt="엑셀 양식 받기 버튼 위치" class="vg-screenshot" />
+          <div class="vg-target-box" style="left:24.28%;top:18.48%;width:7.74%;height:3.29%;"></div>
+          <div class="vg-ripple" style="--to-x:28.15%;--to-y:20.12%;"></div>
+          <div class="vg-cursor" style="--from-x:66%;--from-y:68%;--to-x:28.15%;--to-y:20.12%;">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1l14 9-6 1.5-2.5 6.5z" fill="#111827" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="vg-caption">2/3 모달 내 <strong>'엑셀 양식 받기'</strong> 버튼 클릭</div>
+        </div>
+
+        <!-- Scene 2: Unified Header Sheet Mockup -->
+        <div class="vg-scene" data-scene="2">
+          <div class="vg-mini-sheet-wrap">
+            <div class="vg-mini-sheet-head">
+              <span>📊 구글 시트 인적사항 탭 예시</span>
+              <span class="vg-pill-ok">양식 일치 ✓</span>
+            </div>
+            <table class="vg-mini-table">
+              <thead>
+                <tr class="vg-header-pulse">
+                  <th>기존조</th>
+                  <th>이름</th>
+                  <th>성별</th>
+                  <th>나이_또는_출생연도</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1조</td><td>홍길동</td><td>남</td><td>1998</td></tr>
+                <tr><td>2조</td><td>김영희</td><td>여</td><td>26</td></tr>
+                <tr><td>신규</td><td>박민수</td><td>남</td><td>24</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="vg-caption">3/3 다운받은 <strong>양식 열 헤더</strong>에 맞춰 시트 기입</div>
+        </div>
+      </div>
+
+      <div class="vg-controls">
+        <div class="vg-steps">
+          <button type="button" class="vg-step-btn is-active" data-vg-goto="0">1. 버튼</button>
+          <button type="button" class="vg-step-btn" data-vg-goto="1">2. 양식</button>
+          <button type="button" class="vg-step-btn" data-vg-goto="2">3. 시트</button>
+        </div>
+        <button type="button" class="vg-play-btn" data-vg-toggle aria-label="재생 또는 일시정지">⏸ 일시정지</button>
+      </div>
+      <div class="vg-progress"><div class="vg-progress-fill"></div></div>
+    </div>
+    <p class="mt-2 text-xs text-slate-300 leading-snug">
+      동일한 열 헤더(<code>기존조 · 이름 · 성별 · 나이_또는_출생연도</code>)에 맞춰 기입하면 자동 매칭됩니다.
+    </p>
+  </div>
+
+  <!-- Centered 712px Lightbox Modal for Apps Script Deployment Visual Guide -->
+  <div id="deployGuideLightbox" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-900/60 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true" aria-labelledby="deployGuideLightboxTitle">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-[712px] overflow-hidden flex flex-col">
+      <div class="bg-[#2F618C] text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <h3 id="deployGuideLightboxTitle" class="text-base font-bold">📊 Code.gs 배포 방법 시각 가이드</h3>
+        <button id="btnCloseDeployGuideLightbox" type="button" aria-label="시각 가이드 창 닫기" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="deployGuideLightboxBody" class="p-4 bg-[#F8FBFD]"></div>
     </div>
   </div>
 

@@ -137,6 +137,101 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
             prev_pairs_total: 0,
           };
 
+    let lockedGroups: number[] | undefined;
+    if (body.locked_groups !== undefined) {
+      if (!Array.isArray(body.locked_groups)) {
+        throw new DbValidationError("locked_groups는 배열이어야 합니다.");
+      }
+      const lockedSet = new Set<number>();
+      for (const rawNo of body.locked_groups) {
+        if (
+          typeof rawNo !== "number" ||
+          !Number.isInteger(rawNo) ||
+          rawNo < 1 ||
+          rawNo > existing.num_groups
+        ) {
+          throw new DbValidationError(
+            `locked_groups의 조 번호는 1 이상 ${existing.num_groups} 이하의 정수여야 합니다.`
+          );
+        }
+        lockedSet.add(rawNo);
+      }
+      if (lockedSet.size > 0) {
+        lockedGroups = Array.from(lockedSet).sort((a, b) => a - b);
+      }
+    } else if (Array.isArray(existing.params?.locked_groups) && existing.params.locked_groups.length > 0) {
+      lockedGroups = existing.params.locked_groups.filter(
+        (n) => Number.isInteger(n) && n >= 1 && n <= existing.num_groups
+      );
+    }
+
+    const assignedGroupByMember = new Map<string, number>();
+    for (const a of assignments) {
+      if (a.group_no >= 1) {
+        assignedGroupByMember.set(a.member_id, a.group_no);
+      }
+    }
+
+    let leaders: Record<string, string> | undefined;
+    if (body.leaders !== undefined) {
+      if (body.leaders !== null) {
+        if (typeof body.leaders !== "object" || Array.isArray(body.leaders)) {
+          throw new DbValidationError("leaders는 객체여야 합니다.");
+        }
+        const validated: Record<string, string> = {};
+        for (const [rawKey, rawMemberId] of Object.entries(
+          body.leaders as Record<string, unknown>
+        )) {
+          const trimmedKey = rawKey.trim();
+          const groupNo = Number(trimmedKey);
+          if (
+            !Number.isInteger(groupNo) ||
+            String(groupNo) !== trimmedKey ||
+            groupNo < 1 ||
+            groupNo > existing.num_groups
+          ) {
+            throw new DbValidationError(
+              `leaders의 조 번호는 1 이상 ${existing.num_groups} 이하의 정수여야 합니다.`
+            );
+          }
+          if (rawMemberId === null || rawMemberId === "") {
+            continue;
+          }
+          if (typeof rawMemberId !== "string" || rawMemberId.trim().length === 0) {
+            throw new DbValidationError(
+              `${groupNo}조 조장 member_id가 올바르지 않습니다.`
+            );
+          }
+          if (assignedGroupByMember.get(rawMemberId) !== groupNo) {
+            throw new DbValidationError(
+              `조장으로 지정한 인원(${rawMemberId})이 ${groupNo}조에 속해 있지 않습니다.`
+            );
+          }
+          validated[String(groupNo)] = rawMemberId;
+        }
+        if (Object.keys(validated).length > 0) {
+          leaders = validated;
+        }
+      }
+    } else if (existing.params?.leaders && typeof existing.params.leaders === "object") {
+      const retained: Record<string, string> = {};
+      for (const [rawKey, memberId] of Object.entries(existing.params.leaders)) {
+        const groupNo = Number(rawKey);
+        if (
+          Number.isInteger(groupNo) &&
+          groupNo >= 1 &&
+          groupNo <= existing.num_groups &&
+          typeof memberId === "string" &&
+          assignedGroupByMember.get(memberId) === groupNo
+        ) {
+          retained[String(groupNo)] = memberId;
+        }
+      }
+      if (Object.keys(retained).length > 0) {
+        leaders = retained;
+      }
+    }
+
     const nextParams: GroupingParams = {
       weights,
       seed: existing.params?.seed ?? 0,
@@ -144,6 +239,8 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
       criteria,
       prev_pairs_total: scored.prev_pairs_total,
       prev_pairs_together: scored.prev_pairs_together,
+      ...(lockedGroups && lockedGroups.length > 0 ? { locked_groups: lockedGroups } : {}),
+      ...(leaders && Object.keys(leaders).length > 0 ? { leaders } : {}),
     };
 
     const nextTitle =

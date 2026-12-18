@@ -166,25 +166,28 @@ describe("M4 D1 repository (src/core/db.ts)", () => {
         (err: unknown) => err instanceof DbConflictError
       );
 
-      // Update member fields & active status
+      // Update member fields, can_lead & active status
+      assert.equal(created.can_lead, false);
       const patched = await updateMember(mock.d1, created.id, {
         name: "신규멤버일수정",
         age: 28,
         active: false,
+        can_lead: true,
       });
       assert.equal(patched.name, "신규멤버일수정");
       assert.equal(patched.age, 28);
       assert.equal(patched.active, false);
+      assert.equal(patched.can_lead, true);
 
       const activeOnly = await listMembers(mock.d1);
       assert.equal(activeOnly.length, 1);
       const allMembers = await listMembers(mock.d1, { includeInactive: true });
       assert.equal(allMembers.length, 2);
 
-      // Batch demographics & activeUpdates
+      // Batch demographics (with can_lead) & activeUpdates
       const batchRes = await batchUpdateDemographics(mock.d1, {
         items: [
-          { name: "신규멤버이", gender: "M", age: 29, birth_year: 1997 },
+          { name: "신규멤버이", gender: "M", age: 29, birth_year: 1997, can_lead: true },
           { name: "없는사람", gender: "F", age: 25 },
         ],
         activeUpdates: [{ id: created.id, active: true }],
@@ -193,8 +196,10 @@ describe("M4 D1 repository (src/core/db.ts)", () => {
       const reloaded1 = await getMemberById(mock.d1, created.id);
       const reloaded2 = await getMemberById(mock.d1, created2.id);
       assert.equal(reloaded1?.active, true);
+      assert.equal(reloaded1?.can_lead, true);
       assert.equal(reloaded2?.age, 29);
       assert.equal(reloaded2?.birth_year, 1997);
+      assert.equal(reloaded2?.can_lead, true);
 
       // Delete and 404 checks
       await deleteMember(mock.d1, created.id);

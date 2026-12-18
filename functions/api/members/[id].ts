@@ -59,6 +59,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       patch.active = body.active;
     }
 
+    if ("can_lead" in body) {
+      if (typeof body.can_lead !== "boolean") {
+        throw new DbValidationError("can_lead 값은 boolean이어야 합니다.");
+      }
+      patch.can_lead = body.can_lead;
+    }
+
     const member = await updateMember(context.env.DB, id, patch);
     return jsonResponse({ member }, 200);
   } catch (err) {

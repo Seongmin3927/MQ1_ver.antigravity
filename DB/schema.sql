@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS members (
   prev_group      TEXT,          -- 기존(작년) 조 ('1조' 등, 신규는 '신규' 또는 NULL)
   is_custom       INTEGER NOT NULL DEFAULT 0, -- 0: 파일 업로드, 1: UI 인원 추가
   active          INTEGER NOT NULL DEFAULT 1, -- 1: 편성 포함, 0: 제외
+  can_lead        INTEGER NOT NULL DEFAULT 0, -- 1: 조장 가능, 0: 일반
   created_at      TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );

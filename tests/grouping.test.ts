@@ -275,4 +275,46 @@ describe("M3 grouping engine", () => {
     );
     assert.deepEqual(afterSwap.stats, directStats);
   });
+
+  it("pins lockedGroups members during assignGroups while optimizing unlocked groups and validating errors", () => {
+    const members = makeSyntheticMembers(24);
+    const k = 4;
+    const pinnedMemberIds = members.slice(0, 6).map((m) => m.id);
+    const res = assignGroups(members, k, {
+      seed: 123,
+      lockedGroups: [{ group_no: 2, member_ids: pinnedMemberIds }],
+    });
+
+    const assignedGroup2Ids = res.assignments
+      .filter((a) => a.group_no === 2)
+      .map((a) => a.member_id)
+      .sort();
+    assert.deepEqual(assignedGroup2Ids, [...pinnedMemberIds].sort());
+
+    const totalAssigned = res.assignments.length;
+    assert.equal(totalAssigned, 24);
+    const unlockedSizes = res.stats.filter((s) => s.group_no !== 2).map((s) => s.size);
+    assert.equal(Math.max(...unlockedSizes) - Math.min(...unlockedSizes) <= 1, true);
+
+    // Error when all groups are locked and members remain
+    assert.throws(
+      () =>
+        assignGroups(members, 2, {
+          lockedGroups: [
+            { group_no: 1, member_ids: [members[0].id] },
+            { group_no: 2, member_ids: [members[1].id] },
+          ],
+        }),
+      /모든 조가 잠겨/
+    );
+
+    // Error when locked group_no is out of range
+    assert.throws(
+      () =>
+        assignGroups(members, 2, {
+          lockedGroups: [{ group_no: 3, member_ids: [members[0].id] }],
+        }),
+      /1 이상 2 이하/
+    );
+  });
 });
