@@ -27,7 +27,7 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 | M3 | 조편성 엔진 (다기준 균형 + 이전쌍 최소화) | M1 | 병렬 워커 | `src/core/grouping.ts`, `tests/grouping.test.ts` | `node --test tests/grouping.test.ts` + 목업 44명 편차·중복 감소 검증 | ☑ 완료 (2026-12-18) |
 | M4 | D1 DB 계층 (리포지토리 + 파라미터 바인딩) | M1 | 병렬 워커 | `src/core/db.ts`, `tests/db.test.ts` | `node --test tests/db.test.ts` (`node:sqlite` Mock D1 CRUD 검증) | ☑ 완료 (2026-12-18) |
 | M5 | Pages Functions API + Tab 6 스튜디오 UI 통합 | M2~M4 | 순차 워커 | `functions/api/**`, `public/**`, `scripts/local-dev.ts`, `tests/api.test.ts` | `npm test` 전체 + `scripts/local-dev.ts` 로컬 HTTP E2E + `build:functions` | ☑ 완료 (2026-12-18) |
-| M6 | Cloudflare Pages + 원격 D1 배포 · 최종 감사 · 문서화 | M5 | 순차 + 검증 서브에이전트 | `wrangler.jsonc`, `README.md`, `DEBUG_LOG.md`, `retrospective.md`, `docs/4_FINAL_CHECKLIST.md` | 공개 `.pages.dev` URL 전 과정 E2E + `4_FINAL_CHECKLIST.md` 감사 | 대기 |
+| M6 | Cloudflare Pages + 원격 D1 배포 · 최종 감사 · 문서화 | M5 | 순차 + 검증 서브에이전트 | `wrangler.jsonc`, `README.md`, `DEBUG_LOG.md`, `retrospective.md`, `docs/4_FINAL_CHECKLIST.md` | 공개 `.pages.dev` URL 전 과정 E2E + `4_FINAL_CHECKLIST.md` 감사 | ☑ 완료 (2026-12-18) |
 
 ---
 
@@ -57,15 +57,15 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 - **실행 모드**: 병렬 워커 (수정 대상: `src/core/parsing.ts`, `tests/parsing.test.ts`)
 - **참고 문서**: `docs/2_TECH_SPEC.md` (§2.6-A)
 - **구현 항목**:
-  - [ ] 전용 오류 클래스 4종 (`ParsingError`, `UnsupportedFileError`, `MissingColumnError`, `EmptyFileError`)
-  - [ ] 매직바이트 판별 (`PK\x03\x04` → xlsx, OLE2 `\xd0\xcf\x11\xe0` → 구형 `.xls` 거부, 확장자 검증)
-  - [ ] `parseMembers(bytes, filename?, refYear?)`: 별칭 매칭, 성별(`M`/`F`/`null`), 나이/출생연도(`>=1900` 분기), 기존조 추출, 이름 공백 정규화
-  - [ ] `parseAttendance(bytes, filename?, meetingLabel?)`: 4분기 멀티헤더(행0=날짜, 행1=모임라벨, 열0=조, 열1=이름, 열2~=bool/truthy), 명단 존재 시트 합산 분모 처리
-  - [ ] `parseAndMerge(...)`: `attendance_rate`(전체 모임) 및 `sunday_rate`(주일예배) 동시 산출
+  - [x] 전용 오류 클래스 4종 (`ParsingError`, `UnsupportedFileError`, `MissingColumnError`, `EmptyFileError`)
+  - [x] 매직바이트 판별 (`PK\x03\x04` → xlsx, OLE2 `\xd0\xcf\x11\xe0` → 구형 `.xls` 거부, 확장자 검증)
+  - [x] `parseMembers(bytes, filename?, refYear?)`: 별칭 매칭, 성별(`M`/`F`/`null`), 나이/출생연도(`>=1900` 분기), 기존조 추출, 이름 공백 정규화
+  - [x] `parseAttendance(bytes, filename?, meetingLabel?)`: 4분기 멀티헤더(행0=날짜, 행1=모임라벨, 열0=조, 열1=이름, 열2~=bool/truthy), 명단 존재 시트 합산 분모 처리
+  - [x] `parseAndMerge(...)`: `attendance_rate`(전체 모임) 및 `sunday_rate`(주일예배) 동시 산출
 - **독립 테스트 및 완료 기준**:
-  - [ ] `npx vitest run tests/parsing.test.ts` 통과
-  - [ ] `DB/sample_data/members_sample.xlsx` + `attendance_sample.xlsx` 입력 시 44명, 남 22/여 22, 김도윤 `0.4744`, 서연우 `0.4183`, 조지호 `0.1683`, 전수빈 `0.0321`, 남유진 `0.1635`, 임현우 `0.0` 회귀 일치
-  - [ ] 구형 `.xls`, `.pdf`, 빈 파일, 깨진 xlsx, 필수 컬럼 누락 파일에서 각각 기대 예외 발생 확인
+  - [x] `node --test tests/parsing.test.ts` 통과
+  - [x] `DB/sample_data/members_sample.xlsx` + `attendance_sample.xlsx` 입력 시 44명, 남 22/여 22, 김도윤 `0.4744`, 서연우 `0.4183`, 조지호 `0.1683`, 전수빈 `0.0321`, 남유진 `0.1635`, 임현우 `0.0` 회귀 일치
+  - [x] 구형 `.xls`, `.pdf`, 빈 파일, 깨진 xlsx, 필수 컬럼 누락 파일에서 각각 기대 예외 발생 확인
 
 ---
 
@@ -75,13 +75,13 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 - **실행 모드**: 병렬 워커 (수정 대상: `src/core/grouping.ts`, `tests/grouping.test.ts`)
 - **참고 문서**: `docs/2_TECH_SPEC.md` (§2.6-B)
 - **구현 항목**:
-  - [ ] `DEFAULT_WEIGHTS`, `buildPrevPairs(members)`, `scoreAssignment(members, assignment, k, options)`
-  - [ ] `assignGroups(members, k, options)`: 결정적 시드 PRNG(Mulberry32), 적응형 재시작(8/4/2), O(1) 증분 `MeanVar` swap 로컬 탐색, 조별 통계 `stats[]` 산출
-  - [ ] `gender`/`age`/`attendance_rate` null 방어 및 `prevPairs` 빈 집합일 때 `w_prev=0` 처리
-  - [ ] `k` 유효성 검증 (`k < 1`, 비정수, `k > members.length`, `members.length === 0` 시 `Error`)
+  - [x] `DEFAULT_WEIGHTS`, `buildPrevPairs(members)`, `scoreAssignment(members, assignment, k, options)`
+  - [x] `assignGroups(members, k, options)`: 결정적 시드 PRNG(Mulberry32), 적응형 재시작(8/4/2), O(1) 증분 `MeanVar` swap 로컬 탐색, 조별 통계 `stats[]` 산출
+  - [x] `gender`/`age`/`attendance_rate` null 방어 및 `prevPairs` 빈 집합일 때 `w_prev=0` 처리
+  - [x] `k` 유효성 검증 (`k < 1`, 비정수, `k > members.length`, `members.length === 0` 시 `Error`)
 - **독립 테스트 및 완료 기준**:
-  - [ ] `npx vitest run tests/grouping.test.ts` 통과
-  - [ ] 동일 `seed` 재현성, 무작위 대비 비용/편차 감소, `prevPairs` 전달 시 이전 조 겹침 쌍 수 감소, null 포함 멤버 크래시 없음 검증
+  - [x] `node --test tests/grouping.test.ts` 통과
+  - [x] 동일 `seed` 재현성, 무작위 대비 비용/편차 감소, `prevPairs` 전달 시 이전 조 겹침 쌍 수 감소, null 포함 멤버 크래시 없음 검증
 
 ---
 
@@ -91,14 +91,14 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 - **실행 모드**: 병렬 워커 (수정 대상: `src/core/db.ts`, `tests/db.test.ts`)
 - **참고 문서**: `docs/2_TECH_SPEC.md` (§2.4, §2.5)
 - **구현 항목**:
-  - [ ] `upsertMembers(db, records)` (이름 기준 upsert, `attendance_rate`/`sunday_rate`/`prev_group` 갱신, `batch` 트랜잭션 처리)
-  - [ ] `listMembers(db, includeInactive)`, `createCustomMember`, `updateMember`, `deleteMember`, `batchUpdateDemographics`
-  - [ ] `saveGrouping(db, payload)` (`groupings` + `grouping_assignments` 일괄 저장, `group_no=0` 제외 인원 포함)
-  - [ ] `updateGroupingAssignments(db, id, payload)` (수동 조정 결과·`group_names`·재계산 `score`/`params` 갱신)
-  - [ ] `listGroupings`, `getGrouping(db, id)`, `getLatestGrouping(db)`, `deleteGrouping(db, id)`, `buildPrevPairsFromDb(db, excludeGroupingId?)`
+  - [x] `upsertMembers(db, records)` (이름 기준 upsert, `attendance_rate`/`sunday_rate`/`prev_group` 갱신, `batch` 트랜잭션 처리)
+  - [x] `listMembers(db, includeInactive)`, `createCustomMember`, `updateMember`, `deleteMember`, `batchUpdateDemographics`
+  - [x] `saveGrouping(db, payload)` (`groupings` + `grouping_assignments` 일괄 저장, `group_no=0` 제외 인원 포함)
+  - [x] `updateGroupingAssignments(db, id, payload)` (수동 조정 결과·`group_names`·재계산 `score`/`params` 갱신)
+  - [x] `listGroupings`, `getGrouping(db, id)`, `getLatestGrouping(db)`, `deleteGrouping(db, id)`, `buildPrevPairsFromDb(db, excludeGroupingId?)`
 - **독립 테스트 및 완료 기준**:
-  - [ ] `npx vitest run tests/db.test.ts` 통과 (로컬 D1/Miniflare 또는 호환 SQLite 테스트 하니스 활용)
-  - [ ] upsert 멱등성, cascade 삭제, 수동 조정 업데이트 반영, `buildPrevPairsFromDb` 정확도 검증
+  - [x] `node --test tests/db.test.ts` 통과 (`node:sqlite` Mock D1 활용)
+  - [x] upsert 멱등성, cascade 삭제, 수동 조정 업데이트 반영, `buildPrevPairsFromDb` 정확도 검증
 
 ---
 
@@ -108,14 +108,14 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 - **실행 모드**: 순차 워커 (수정 대상: `functions/api/**`, `public/**`, `tests/api.test.ts`)
 - **참고 문서**: `docs/1_PRD.md`, `docs/2_TECH_SPEC.md` (§2.5, §2.7)
 - **구현 항목**:
-  - [ ] Pages Functions 라우트 일체 구현 (`/api/upload`, `/api/members*`, `/api/groupings*`) — 용량 5MB 제한, 파라미터/입력 검증, 400/404 안전 응답
-  - [ ] `public/index.html`, `public/styles.css`, `public/app.js` 구현:
+  - [x] Pages Functions 라우트 일체 구현 (`/api/upload`, `/api/members*`, `/api/groupings*`) — 용량 5MB 제한, 파라미터/입력 검증, 400/404 안전 응답
+  - [x] `public/index.html`, `public/styles.css`, `public/app.js` 구현:
     - 참고 HTML 컬러/타이포/카드/테이블 스타일 그대로 반영
     - **차트 제외, Tab 1~5/Apps Script/JSON 백업/로그인 제외**
     - 파일 업로드 모달/패널 + 이력 선택기 + Tab 6 스튜디오(새 조 개수, 출석 기준, 인라인 인원 추가, 포함·제외 모달, 성별·나이/엑셀 모달, 자동 조 편성, 현재 조정 저장, 복사/엑셀 저장, 전체 너비 균형 요약표, 드래그 앤 드롭 보드, 카드 `<select>` 조 이동, 조 이름 인라인 수정, 제외 드롭존/트레이)
 - **독립 테스트 및 완료 기준**:
-  - [ ] `npx vitest run` 전체 통과
-  - [ ] `npx wrangler pages dev public` 로컬 E2E 완주: 더미 `.xlsx` 2종 업로드 → 44명 D1 저장 → 자동 조편성 → 드래그/셀렉트로 수동 조정 시 요약표 즉시 갱신 → `현재 조정 저장` 클릭 → 새로고침 후 복원 확인 → 2차 자동 조편성 시 이전 조 중복 최소화 확인 → 비정상 입력(`k=0`, 잘못된 확장자 등) 400 방어 확인
+  - [x] `npm test` 전체(24/24) 통과
+  - [x] `scripts/local-dev.ts` 로컬 E2E 및 라이브 Pages E2E 완주: 더미 `.xlsx` 2종 업로드 → 44명 D1 저장 → 자동 조편성 → 드래그/셀렉트로 수동 조정 시 요약표 즉시 갱신 → `현재 조정 저장` 클릭 → 새로고침 후 복원 확인 → 2차 자동 조편성 시 이전 조 중복 최소화 확인 → 비정상 입력(`k=0`, 잘못된 확장자 등) 400 방어 확인
 
 ---
 
@@ -125,12 +125,12 @@ M1 (기반 스캐폴드 · D1 스키마 · 헬스체크)
 - **실행 모드**: 순차 워커 + 별도 읽기/실행 검증 서브에이전트
 - **참고 문서**: `docs/4_FINAL_CHECKLIST.md`, `docs/DEBUG_LOG.md`
 - **구현 항목**:
-  - [ ] 원격 D1 생성 (`mq1-antigravity-db` 등) 및 `DB/schema.sql` 적용 (`cloudflare_cloudflare` MCP 또는 `wrangler d1 execute --remote`)
-  - [ ] Cloudflare Pages 프로젝트 생성 및 배포 (`npx wrangler pages deploy public --project-name=...`)
-  - [ ] 공개 URL 라이브 E2E 검증 (더미 `.xlsx` 2종 업로드 → 조편성 → 수동 조정 저장 → 새로고침 → 재편성)
-  - [ ] 검증 서브에이전트로 `docs/4_FINAL_CHECKLIST.md` 전 항목 감사
-  - [ ] 요구사항 6: `docs/DEBUG_LOG.md` 내용을 프로젝트 루트 `DEBUG_LOG.md`로도 별도 저장
-  - [ ] 루트 `README.md`(배포 URL, APP 소개, APP 사용 방법+화면 캡처, 폴더 구조) 및 `retrospective.md`(사용자 직접 작성용 회고 질문 템플릿) 작성
+  - [x] 원격 D1 생성 (`mq1-antigravity-db`, `c929702c-755e-49a4-b0bc-3889edc9132c`) 및 `DB/schema.sql` 적용 (`cloudflare_cloudflare` MCP)
+  - [x] Cloudflare Pages GitHub 연동 프로젝트 생성 및 공개 배포 (`https://mq1-antigravity-7gj.pages.dev`)
+  - [x] 공개 URL 라이브 E2E 검증 (더미 `.xlsx` 2종 업로드 → 조편성 → 수동 조정 저장 → 새로고침 → 재편성)
+  - [x] 검증 서브에이전트(`final-verifier`)로 `docs/4_FINAL_CHECKLIST.md` 전 항목 감사
+  - [x] 요구사항 6: `docs/DEBUG_LOG.md` 내용을 프로젝트 루트 `DEBUG_LOG.md`로도 별도 저장
+  - [x] 루트 `README.md`(배포 URL, APP 소개, APP 사용 방법+화면 캡처, 폴더 구조) 및 `retrospective.md`(사용자 직접 작성용 회고 질문 템플릿) 작성
 - **독립 테스트 및 완료 기준**:
-  - [ ] 공개 `*.pages.dev` URL에서 Happy Path + 비정상 입력 방어 확인
-  - [ ] `docs/4_FINAL_CHECKLIST.md` MVP 판정 기준 전 항목 통과
+  - [x] 공개 `https://mq1-antigravity-7gj.pages.dev` URL에서 Happy Path + 비정상 입력 방어 확인
+  - [x] `docs/4_FINAL_CHECKLIST.md` MVP 판정 기준 전 항목 통과

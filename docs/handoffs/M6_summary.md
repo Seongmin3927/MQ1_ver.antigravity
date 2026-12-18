@@ -1,0 +1,25 @@
+# M6 완료 요약: Cloudflare Pages · 원격 D1 배포 및 최종 검증
+
+- **상태**: 완료
+- **변경/생성 파일**:
+  - `wrangler.jsonc`: 원격 D1 `database_id` (`c929702c-755e-49a4-b0bc-3889edc9132c`) 확정 및 `preview_database_id` 제거
+  - `docs/DEBUG_LOG.md`, `DEBUG_LOG.md`: `[DBG-004]` 추가 및 요구사항 6에 따른 프로젝트 루트 `DEBUG_LOG.md` 별도 저장 완료
+  - `docs/screenshots/01_upload_modal.png` ~ `04_modal_view.png`: 라이브 URL E2E 화면 캡처 4종 저장
+  - `docs/4_FINAL_CHECKLIST.md`: 섹션 A~E, G 검증 결과 체크 완료 (섹션 F는 운영 전환 전 보류 항목)
+  - `docs/3_WORK_UNITS.md`: `M2`~`M6` 체크리스트 및 상태 `☑ 완료` 반영
+  - `README.md`: 배포 URL, APP 소개, 사용 방법(+ 캡처), GitHub 폴더 구조 작성 완료
+  - `retrospective.md`: 사용자 직접 작성용 빈 회고 질문 템플릿 생성
+- **주요 구현 및 결정 사항**:
+  - **원격 D1 구축**: `cloudflare_cloudflare` MCP로 `mq1-antigravity-db` (`c929702c-755e-49a4-b0bc-3889edc9132c`) 생성 및 `DB/schema.sql` 적용 완료.
+  - **GitHub 연동 Pages 배포 전환 (`[DBG-004]`)**: MCP 인라인 base64 Direct Upload 시 대용량 에셋 전사 변형으로 HTTP 500(`error code: 1101`)이 발생함에 따라, 계정에 연동된 GitHub 저장소(`Seongmin3927/MQ1_ver.antigravity`, `main`) 소스의 Pages 프로젝트 `mq1-antigravity`로 전환해 무결성 배포 달성(`https://mq1-antigravity-7gj.pages.dev`).
+  - **독립 감사**: `final-verifier` 서브에이전트가 섹션 A~F(보안, SQL 파라미터 바인딩, XSS 이스케이프, 스코프 제외, 더미데이터 격리, 라이브 API/D1) 전 항목 PASS 확인.
+- **실행한 테스트 및 결과**:
+  - `npm run typecheck`: 통과 (exit code 0)
+  - `npm test`: 통과 (24/24 passed across 4 suites)
+  - `npm run build:functions`: 통과 (`.wrangler/build/index.js` + `_routes.json`)
+  - 라이브 브라우저 E2E (`https://mq1-antigravity-7gj.pages.dev`): 더미 `.xlsx` 2종 업로드(44명) → 6개 조 자동 편성 → 조 이름 수정(`1조 (수정)`)·멤버 이동·제외·`현재 조정 저장` → 새로고침 후 D1 복원 확인 → 2차 재편성 시 겹침 쌍 감소(`20쌍 → 7쌍`) 확인, 콘솔/네트워크 에러 0건
+  - 라이브 부정 입력 API 점검: `num_groups: 0` → `400`, 존재하지 않는 ID → `404`, 빈 이름 → `400`, `.pdf` 업로드 → `400 UnsupportedFileError`
+  - 원격 D1 조회: `members = 44`, `groupings = 2`, `grouping_assignments = 88`
+- **관련 디버깅 로그**: `[DBG-004]`
+- **후속 인수인계 주의사항**:
+  - `main` 브랜치에 push 시 Cloudflare Pages가 자동으로 프로덕션 재배포를 트리거합니다.
