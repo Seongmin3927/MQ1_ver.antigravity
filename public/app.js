@@ -3416,15 +3416,16 @@ function exportGroupingResultXlsx() {
     for (const id of state.board.groups[idx]) {
       const m = memberMap.get(id);
       if (!m) continue;
-      const rate = selectRate(m, state.board.criteria);
       rows.push({
-        새조: gName,
-        역할: isGroupLeader(idx, m.id) ? "조장" : "",
+        기존조: gName,
         이름: m.name,
-        성별: m.gender === "M" ? "남" : m.gender === "F" ? "여" : "-",
-        나이: m.age !== null && m.age !== undefined ? m.age : "-",
-        기존조: m.prev_group || "-",
-        기준출석률: m.is_custom ? "신규" : fmtPct(rate),
+        성별: m.gender === "M" ? "남" : m.gender === "F" ? "여" : "",
+        나이_또는_출생연도: m.birth_year
+          ? String(m.birth_year)
+          : m.age !== null && m.age !== undefined
+            ? String(m.age)
+            : "",
+        조장가능: m.can_lead ? "O" : "",
       });
     }
   });
@@ -3432,15 +3433,15 @@ function exportGroupingResultXlsx() {
   if (typeof XLSX !== "undefined") {
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "새_조편성_결과");
+    XLSX.utils.book_append_sheet(wb, ws, "조편성_결과");
     XLSX.writeFile(wb, "청년부_조편성_결과.xlsx");
     showToast("조 편성 결과를 엑셀(.xlsx) 파일로 저장했습니다.");
     return;
   }
 
   const csv = [
-    "새조,역할,이름,성별,나이,기존조,기준출석률",
-    ...rows.map((r) => `${r.새조},${r.역할},${r.이름},${r.성별},${r.나이},${r.기존조},${r.기준출석률}`),
+    "기존조,이름,성별,나이_또는_출생연도,조장가능",
+    ...rows.map((r) => `${r.기존조},${r.이름},${r.성별},${r.나이_또는_출생연도},${r.조장가능}`),
   ].join("\n");
   const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
