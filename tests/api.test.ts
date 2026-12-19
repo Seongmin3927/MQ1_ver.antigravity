@@ -15,7 +15,14 @@ import {
   onRequestDelete as memberDelete,
 } from "../functions/api/members/[id].ts";
 import { onRequestPost as demographicsBatchPost } from "../functions/api/members/demographics-batch.ts";
-import { onRequestGet as groupingsGet } from "../functions/api/groupings.ts";
+import {
+  computeNextGroupingVersion,
+  formatDefaultGroupingTitle,
+} from "../src/core/versioning.ts";
+import {
+  onRequestGet as groupingsGet,
+  onRequestPost as groupingsPost,
+} from "../functions/api/groupings.ts";
 import { onRequestGet as groupingsLatestGet } from "../functions/api/groupings/latest.ts";
 import { onRequestPost as groupingsAutoPost } from "../functions/api/groupings/auto.ts";
 import {
@@ -1105,6 +1112,132 @@ describe("M5 Pages Functions API integration", () => {
         groupingsLatestGet
       );
       assert.equal(((await postResetLatest.json()) as { grouping: GroupingDetail | null }).grouping, null);
+    } finally {
+      mock.close();
+    }
+  });
+
+  it("generates V{major}.{minor}_{n}개조_(MM_DD_HHmmss) titles and supports custom manual snapshot titles via POST /api/groupings", async () => {
+    // Pure unit check on version progression
+    assert.deepEqual(computeNextGroupingVersion([], 4), { major: 1, minor: 1 });
+    assert.deepEqual(computeNextGroupingVersion([4], 4), { major: 1, minor: 2 });
+    assert.deepEqual(computeNextGroupingVersion([4, 4], 3), { major: 2, minor: 1 });
+    assert.deepEqual(computeNextGroupingVersion([4, 4, 3], 3), { major: 2, minor: 2 });
+    assert.deepEqual(computeNextGroupingVersion([4, 4, 3, 3], 4), { major: 3, minor: 1 });
+
+    // Fixed UTC timestamp -> KST (+09:00): 2026-12-19T09:18:11Z -> 12_19_181811
+    const sampleDate = new Date("2026-12-19T09:18:11.000Z");
+    assert.equal(
+      formatDefaultGroupingTitle({ major: 1, minor: 1 }, 4, sampleDate),
+      "V1.1_4개조_(12_19_181811)"
+    );
+
+    const mock = createMockD1();
+    try {
+      const env: Env = { DB: mock.d1 };
+      const { membersBytes, attendanceBytes } = loadSampleFiles();
+      const upRes = await callHandler(
+        env,
+        makeUploadRequest(
+          membersBytes,
+          "members_sample.xlsx",
+          attendanceBytes,
+          "attendance_sample.xlsx"
+        ),
+        uploadPost
+      );
+      assert.equal(upRes.status, 200);
+
+      // 1. Auto grouping with 4 groups -> V1.1_4개조_(MM_DD_HHmmss), group names 1조..4조
+      const auto1Res = await callHandler(
+        env,
+        new Request("http://localhost/api/groupings/auto", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ num_groups: 4, seed: 42 }),
+        }),
+        groupingsAutoPost
+      );
+      assert.equal(auto1Res.status, 201);
+      const auto1 = ((await auto1Res.json()) as { grouping: GroupingDetail }).grouping;
+      assert.match(auto1.title ?? "", /^V1\.1_4개조_\(\d{2}_\d{2}_\d{6}\)$/);
+      assert.deepEqual(auto1.group_names, ["1조", "2조", "3조", "4조"]);
+
+      // 2. Manual save without title (same 4 groups) -> V1.2_4개조_(MM_DD_HHmmss) as new history entry
+      const manualDefaultRes = await callHandler(
+        env,
+        new Request("http://localhost/api/groupings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            num_groups: 4,
+            group_names: auto1.group_names,
+            assignments: auto1.assignments.map((a) => ({
+              member_id: a.member_id,
+              group_no: a.group_no,
+            })),
+            source_grouping_id: auto1.id,
+          }),
+        }),
+        groupingsPost
+      );
+      assert.equal(manualDefaultRes.status, 201);
+      const manualDefault = ((await manualDefaultRes.json()) as { grouping: GroupingDetail })
+        .grouping;
+      assert.notEqual(manualDefault.id, auto1.id);
+      assert.match(manualDefault.title ?? "", /^V1\.2_4개조_\(\d{2}_\d{2}_\d{6}\)$/);
+
+      // 3. Manual save with custom title -> preserves custom title
+      const manualCustomRes = await callHandler(
+        env,
+        new Request("http://localhost/api/groupings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            num_groups: 4,
+            group_names: auto1.group_names,
+            assignments: auto1.assignments.map((a) => ({
+              member_id: a.member_id,
+              group_no: a.group_no,
+            })),
+            source_grouping_id: manualDefault.id,
+            title: "수련회 최종 확정안",
+          }),
+        }),
+        groupingsPost
+      );
+      assert.equal(manualCustomRes.status, 201);
+      const manualCustom = ((await manualCustomRes.json()) as { grouping: GroupingDetail }).grouping;
+      assert.equal(manualCustom.title, "수련회 최종 확정안");
+
+      // 4. Auto grouping with changed group count (3 groups) -> V2.1_3개조_(MM_DD_HHmmss)
+      const auto2Res = await callHandler(
+        env,
+        new Request("http://localhost/api/groupings/auto", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ num_groups: 3, seed: 42 }),
+        }),
+        groupingsAutoPost
+      );
+      assert.equal(auto2Res.status, 201);
+      const auto2 = ((await auto2Res.json()) as { grouping: GroupingDetail }).grouping;
+      assert.match(auto2.title ?? "", /^V2\.1_3개조_\(\d{2}_\d{2}_\d{6}\)$/);
+      assert.deepEqual(auto2.group_names, ["1조", "2조", "3조"]);
+
+      // 5. Same 3 groups again -> V2.2_3개조_(MM_DD_HHmmss)
+      const auto3Res = await callHandler(
+        env,
+        new Request("http://localhost/api/groupings/auto", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ num_groups: 3, seed: 43 }),
+        }),
+        groupingsAutoPost
+      );
+      assert.equal(auto3Res.status, 201);
+      const auto3 = ((await auto3Res.json()) as { grouping: GroupingDetail }).grouping;
+      assert.match(auto3.title ?? "", /^V2\.2_3개조_\(\d{2}_\d{2}_\d{6}\)$/);
     } finally {
       mock.close();
     }

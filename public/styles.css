@@ -12,6 +12,8 @@
   --fs-metrics: 1;
   --fs-board-meta: 1;
   --board-layout-scale: 1;
+  --board-side-margin: 64px;
+  --board-card-width: 180px;
 }
 
 body {
@@ -424,6 +426,7 @@ body {
 }
 
 #btnToggleAppsScriptSection[aria-expanded="true"] #appsScriptSectionChevron,
+#btnToggleBoardLayoutSection[aria-expanded="true"] #boardLayoutSectionChevron,
 #btnToggleFontSizeSection[aria-expanded="true"] #fontSizeSectionChevron,
 #btnToggleLeadersSection[aria-expanded="true"] #leadersSectionChevron {
   transform: rotate(90deg);
@@ -611,6 +614,150 @@ body .fs-board-legend {
 
 #groupingBoard.is-font-scaled {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(295px * var(--board-layout-scale))), 1fr));
+}
+
+/* Board Layout Options: Compact 2-Column Chip Mode & Custom Margin/Card Width */
+#studioMainContainer.is-board-wide-layout {
+  max-width: 100%;
+  padding-left: var(--board-side-margin, 64px);
+  padding-right: var(--board-side-margin, 64px);
+}
+
+@media (max-width: 767px) {
+  #studioMainContainer.is-board-wide-layout {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+#groupingBoard.is-compact-chip {
+  gap: 0.65rem;
+  padding: 0.75rem;
+}
+
+#groupingBoard.is-compact-chip .group-col-header {
+  padding: 0.55rem 0.75rem;
+}
+
+#groupingBoard.is-compact-chip .group-name-input {
+  font-size: calc(0.95rem * var(--fs-global) * var(--fs-group-name));
+  padding: 0.15em 0.4em;
+}
+
+#groupingBoard.is-compact-chip .fs-group-count {
+  font-size: calc(0.75rem * var(--fs-global) * var(--fs-metrics));
+  padding: 0.1em 0.5em;
+}
+
+#groupingBoard.is-compact-chip .fs-group-stats {
+  font-size: calc(0.7rem * var(--fs-global) * var(--fs-metrics));
+}
+
+#groupingBoard.is-compact-chip .group-members-container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+  padding: 0.5rem;
+  align-content: start;
+}
+
+@media (max-width: 639px) {
+  #groupingBoard.is-compact-chip .group-members-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#groupingBoard.is-compact-chip .board-member-card {
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.5rem;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+}
+
+#groupingBoard.is-compact-chip .board-member-card-info {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+#groupingBoard.is-compact-chip .fs-member-name {
+  font-size: calc(0.8125rem * var(--fs-global) * var(--fs-member-name));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#groupingBoard.is-compact-chip .fs-card-badge {
+  font-size: calc(0.65rem * var(--fs-global) * var(--fs-board-meta));
+  padding: 0.1em 0.32em;
+}
+
+#groupingBoard.is-compact-chip .fs-tier-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+#groupingBoard.is-compact-chip .board-member-card-actions {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+#groupingBoard.is-compact-chip .board-member-card:hover .board-member-card-actions,
+#groupingBoard.is-compact-chip .board-member-card:focus-within .board-member-card-actions {
+  opacity: 1;
+  width: auto;
+  overflow: visible;
+  pointer-events: auto;
+}
+
+#groupingBoard.is-compact-chip .quick-move-select {
+  font-size: calc(0.65rem * var(--fs-global) * var(--fs-board-meta));
+  padding: 0.15em 0.25em;
+}
+
+#groupingBoard.is-compact-chip .quick-exclude-btn {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-width: 1.25rem;
+  min-height: 1.25rem;
+  font-size: 0.85rem;
+}
+
+/* Custom Block Width Grid (Plan D) */
+#groupingBoard.is-custom-width .group-members-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--board-card-width, 180px)), 1fr));
+  gap: 0.45rem;
+  padding: 0.55rem;
+  align-content: start;
+}
+
+#groupingBoard.is-custom-width .group-members-container > * {
+  margin-top: 0 !important;
+}
+
+#groupingBoard.is-custom-width .board-member-card-info {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+#groupingBoard.is-single-row-groups {
+  grid-template-columns: repeat(var(--board-group-count, 4), minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 1023px) {
+  #groupingBoard.is-single-row-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 639px) {
+  #groupingBoard.is-single-row-groups {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 
 /* Mini-screen scenes inside Visual Guide Players */

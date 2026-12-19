@@ -47,7 +47,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
     if ("prev_group" in body) {
       if (body.prev_group !== null && typeof body.prev_group !== "string") {
-        throw new DbValidationError("기존 조는 문자열 또는 null이어야 합니다.");
+        throw new DbValidationError("이전 조는 문자열 또는 null이어야 합니다.");
       }
       patch.prev_group = body.prev_group;
     }

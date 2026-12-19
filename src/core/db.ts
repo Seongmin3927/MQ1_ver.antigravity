@@ -14,6 +14,7 @@ import type {
   UpdateGroupingAssignmentsInput,
 } from "./types.ts";
 import type { AttendanceSyncRecord, DemographicsSyncRecord } from "./apps-script.ts";
+import { computeNextGroupingVersion, formatDefaultGroupingTitle } from "./versioning.ts";
 
 export class DbConflictError extends Error {
   readonly status = 409;
@@ -97,7 +98,7 @@ function parseGroupNames(raw: string, numGroups: number): string[] {
   } catch {
     // Fallback below if stored JSON is malformed
   }
-  return Array.from({ length: numGroups }, (_, idx) => `새 ${idx + 1}조`);
+  return Array.from({ length: numGroups }, (_, idx) => `${idx + 1}조`);
 }
 
 function parseGroupingParams(raw: string | null): GroupingParams | null {
@@ -160,7 +161,7 @@ function computeBasicGroupStats(
 
     stats.push({
       group_no: g,
-      group_name: groupNames[g - 1] ?? `새 ${g}조`,
+      group_name: groupNames[g - 1] ?? `${g}조`,
       size: items.length,
       male_count: maleCount,
       female_count: femaleCount,
@@ -742,6 +743,24 @@ export async function listGroupings(db: D1Database): Promise<GroupingSummary[]> 
     .bind()
     .all<GroupingRow>();
   return (res.results ?? []).map(rowToGroupingSummary);
+}
+
+export async function listGroupingNumGroupsChronological(db: D1Database): Promise<number[]> {
+  const res = await db
+    .prepare("SELECT num_groups FROM groupings ORDER BY created_at ASC, rowid ASC")
+    .bind()
+    .all<{ num_groups: number }>();
+  return (res.results ?? []).map((row) => row.num_groups);
+}
+
+export async function buildNextDefaultGroupingTitle(
+  db: D1Database,
+  numGroups: number,
+  date: Date = new Date()
+): Promise<string> {
+  const historyNumGroups = await listGroupingNumGroupsChronological(db);
+  const version = computeNextGroupingVersion(historyNumGroups, numGroups);
+  return formatDefaultGroupingTitle(version, numGroups, date);
 }
 
 export async function getGrouping(

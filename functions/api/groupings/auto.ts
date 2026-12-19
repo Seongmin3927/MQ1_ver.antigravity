@@ -9,7 +9,11 @@ import type {
   MemberRecord,
 } from "../../../src/core/types.ts";
 import { assignGroups } from "../../../src/core/grouping.ts";
-import { listMembers, saveGrouping } from "../../../src/core/db.ts";
+import {
+  buildNextDefaultGroupingTitle,
+  listMembers,
+  saveGrouping,
+} from "../../../src/core/db.ts";
 import {
   errorResponse,
   handleApiError,
@@ -101,7 +105,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
     if (eligible.length === 0) {
       return errorResponse(
-        "편성 대상 인원이 없습니다. 포함·제외 인원을 확인해 주세요.",
+        "편성 대상 인원이 없습니다. 인원 추가·제외를 확인해 주세요.",
         400,
         "NO_ELIGIBLE_MEMBERS"
       );
@@ -225,7 +229,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       body.group_names.length === k &&
       body.group_names.every((n) => typeof n === "string" && n.trim().length > 0)
         ? body.group_names.map((n) => String(n).trim())
-        : Array.from({ length: k }, (_, idx) => `새 ${idx + 1}조`);
+        : Array.from({ length: k }, (_, idx) => `${idx + 1}조`);
 
     const prevPairs = await resolvePrevPairs(context.env.DB, eligible);
     const result = assignGroups(eligible, k, {
@@ -245,7 +249,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const title =
       typeof body.title === "string" && body.title.trim().length > 0
         ? body.title.trim()
-        : `${k}개 조 편성 (${new Date().toISOString().slice(0, 10)})`;
+        : await buildNextDefaultGroupingTitle(context.env.DB, k);
 
     let preservedLeaders: Record<string, string> | undefined;
     if (lockedGroups && lockedGroups.length > 0 && body.leaders !== undefined && body.leaders !== null) {

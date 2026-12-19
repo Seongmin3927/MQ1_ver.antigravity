@@ -678,7 +678,7 @@ export function computeGroupStats(
 
     stats[g] = {
       group_no: g + 1,
-      group_name: groupNames?.[g] ?? `새 ${g + 1}조`,
+      group_name: groupNames?.[g] ?? `${g + 1}조`,
       size: idxs.length,
       male_count: maleCount,
       female_count: femaleCount,

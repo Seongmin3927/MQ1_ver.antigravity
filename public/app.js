@@ -29,7 +29,7 @@ const state = {
   currentGrouping: null,
   board: {
     numGroups: 4,
-    groupNames: ["새 1조", "새 2조", "새 3조", "새 4조"],
+    groupNames: ["1조", "2조", "3조", "4조"],
     groups: [[], [], [], []],
     excludedIds: new Set(),
     lockedGroups: new Set(),
@@ -49,6 +49,13 @@ const state = {
     memberName: 100,
     metrics: 100,
     boardMeta: 100,
+  },
+  boardLayout: {
+    compactChip: false,
+    customLayout: false,
+    sideMargin: 64,
+    cardWidth: 180,
+    singleRow: false,
   },
 };
 
@@ -322,7 +329,7 @@ function findMemberGroupIdx(memberId) {
 
 function toggleGroupLock(idx) {
   if (idx < 0 || idx >= state.board.numGroups) return;
-  const gName = state.board.groupNames[idx] || `새 ${idx + 1}조`;
+  const gName = state.board.groupNames[idx] || `${idx + 1}조`;
   if (state.board.lockedGroups.has(idx)) {
     state.board.lockedGroups.delete(idx);
     showToast(`🔓 ${gName}의 잠금을 해제했습니다.`);
@@ -365,7 +372,7 @@ function pruneInvalidLeaders() {
 
 function setGroupLeader(groupIdx, memberId) {
   if (groupIdx < 0 || groupIdx >= state.board.numGroups) return;
-  const gName = state.board.groupNames[groupIdx] || `새 ${groupIdx + 1}조`;
+  const gName = state.board.groupNames[groupIdx] || `${groupIdx + 1}조`;
   if (isGroupLocked(groupIdx)) {
     showToast("🔒 잠긴 조의 조장은 변경할 수 없습니다.");
     renderLeaderSettingsUI();
@@ -432,7 +439,7 @@ function syncBoardFromGrouping(grouping) {
     const count = parseInt(document.getElementById("newGroupCountInput")?.value || "4", 10) || 4;
     state.board = {
       numGroups: count,
-      groupNames: Array.from({ length: count }, (_, i) => `새 ${i + 1}조`),
+      groupNames: Array.from({ length: count }, (_, i) => `${i + 1}조`),
       groups: Array.from({ length: count }, () => []),
       excludedIds: new Set(state.members.filter((m) => !m.active).map((m) => m.id)),
       lockedGroups: new Set(),
@@ -498,7 +505,7 @@ function syncBoardFromGrouping(grouping) {
     groupNames:
       Array.isArray(grouping.group_names) && grouping.group_names.length === k
         ? [...grouping.group_names]
-        : Array.from({ length: k }, (_, i) => `새 ${i + 1}조`),
+        : Array.from({ length: k }, (_, i) => `${i + 1}조`),
     groups,
     excludedIds,
     lockedGroups,
@@ -664,14 +671,14 @@ function renderGroupingStudio() {
     sortGroupWithLeaderFirst(i);
   }
   const metrics = state.board.groups.map((ids, idx) => ({
-    name: state.board.groupNames[idx] || `새 ${idx + 1}조`,
+    name: state.board.groupNames[idx] || `${idx + 1}조`,
     ...computeClientMetrics(ids, memberMap),
   }));
 
   const totalOverlap = metrics.reduce((s, m) => s + m.overlapPairs, 0);
   const overlapTotalEl = document.getElementById("groupingOverlapTotal");
   if (overlapTotalEl) {
-    overlapTotalEl.textContent = `기존 조 겹침 쌍 합계: ${totalOverlap}쌍`;
+    overlapTotalEl.textContent = `이전 조 겹침 쌍 합계: ${totalOverlap}쌍`;
   }
 
   // 1. Summary Table
@@ -686,7 +693,7 @@ function renderGroupingStudio() {
             <th>평균 출석점수 (출석률)</th>
             <th>성비 (남 / 여)</th>
             <th>평균 나이</th>
-            <th>기존 조 겹침</th>
+            <th>이전 조 겹침</th>
           </tr>
         </thead>
         <tbody>
@@ -704,7 +711,7 @@ function renderGroupingStudio() {
             <th title="상=100, 중=70, 하=30, 0%=0 기준">평균 출석점수 (출석률)</th>
             <th>성비 (남 / 여)</th>
             <th>평균 나이</th>
-            <th>기존 조 겹침</th>
+            <th>이전 조 겹침</th>
           </tr>
         </thead>
         <tbody>
@@ -756,6 +763,9 @@ function renderGroupingStudio() {
       board.dataset.hasGroups = "true";
       board.className = `p-4 grid grid-cols-1 ${gridCols} gap-4 bg-[#F8FBFD]`;
       syncBoardFontScaleClass();
+      syncBoardLayoutClasses();
+
+      const isCompactChip = Boolean(state.boardLayout?.compactChip);
 
       board.innerHTML = state.board.groups
         .map((memberIds, gIdx) => {
@@ -785,7 +795,7 @@ function renderGroupingStudio() {
 
               const prevLabel = m.is_custom
                 ? `신규 · ${tierInfo.tier}(${tierInfo.score}점)`
-                : `기존 ${escapeHtml(m.prev_group || "-")} · ${tierInfo.tier}(${tierInfo.score}점 · ${fmtPct(rate)})`;
+                : `이전 ${escapeHtml(m.prev_group || "-")} · ${tierInfo.tier}(${tierInfo.score}점 · ${fmtPct(rate)})`;
 
               const isLeader = isGroupLeader(gIdx, m.id);
               const isCanLeadHighlight = !isLeader && state.highlightCanLead && Boolean(m.can_lead);
@@ -799,6 +809,38 @@ function renderGroupingStudio() {
                 : isCanLeadHighlight
                   ? '<span class="fs-card-badge leader-eligible-badge py-0.5 rounded-md text-xs">조장 가능</span>'
                   : "";
+
+              const moveSelectOptionsHtml = metrics
+                .map((gm, idx) => {
+                  const targetLocked = idx !== gIdx && isGroupLocked(idx);
+                  return `<option value="${idx}" ${idx === gIdx ? "selected" : ""} ${targetLocked ? "disabled" : ""}>${escapeHtml(gm.name)}${targetLocked ? " (잠금)" : ""}</option>`;
+                })
+                .join("");
+
+              if (isCompactChip) {
+                const ageShort =
+                  typeof m.age === "number" && Number.isFinite(m.age)
+                    ? `<span class="fs-card-badge py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${m.age}</span>`
+                    : "";
+                const chipTooltip = `${escapeHtml(m.name)} · ${prevLabel}`;
+                return `
+                  <div class="drag-card board-member-card ${leaderCardClass} bg-white rounded-lg border border-[#D8E2EC] shadow-xs flex items-center justify-between gap-1 min-w-0" draggable="${isLocked ? "false" : "true"}" data-member-id="${escapeHtml(m.id)}" data-from-group="${gIdx}" title="${chipTooltip}">
+                    <div class="board-member-card-info flex items-center gap-1 min-w-0">
+                      <span class="fs-tier-dot w-2 h-2 rounded-full shrink-0" style="background-color:${dotColor}"></span>
+                      <span class="fs-member-name font-extrabold text-[#171B1F] tracking-tight truncate">${escapeHtml(m.name)}</span>
+                      ${leaderRoleBadge}
+                      ${gBadge}
+                      ${ageShort}
+                    </div>
+                    <div class="board-member-card-actions flex items-center gap-0.5 shrink-0">
+                      <select class="quick-move-select font-medium border border-slate-300 rounded bg-slate-50 text-slate-700 disabled:opacity-60 disabled:cursor-not-allowed" data-member-id="${escapeHtml(m.id)}" data-from-group="${gIdx}" title="${isLocked ? "잠긴 조는 이동할 수 없습니다" : "조 이동"}" ${isLocked ? "disabled" : ""}>
+                        ${moveSelectOptionsHtml}
+                      </select>
+                      <button type="button" class="quick-exclude-btn rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center font-bold transition" data-member-id="${escapeHtml(m.id)}" data-from-group="${gIdx}" title="${isLocked ? "잠긴 조의 인원은 제외할 수 없습니다" : "조 편성에서 제외"}" ${isLocked ? "disabled" : ""}>×</button>
+                    </div>
+                  </div>
+                `;
+              }
 
               return `
                 <div class="drag-card board-member-card ${leaderCardClass} bg-white rounded-xl border border-[#D8E2EC] px-3.5 py-3 shadow-sm flex items-center justify-between gap-2.5" draggable="${isLocked ? "false" : "true"}" data-member-id="${escapeHtml(m.id)}" data-from-group="${gIdx}">
@@ -816,12 +858,7 @@ function renderGroupingStudio() {
                   </div>
                   <div class="board-member-card-actions flex items-center gap-1.5 shrink-0">
                     <select class="quick-move-select text-xs font-medium border border-slate-300 rounded-md px-1.5 py-1 bg-slate-50 text-slate-700 disabled:opacity-60 disabled:cursor-not-allowed" data-member-id="${escapeHtml(m.id)}" data-from-group="${gIdx}" title="${isLocked ? "잠긴 조는 이동할 수 없습니다" : "조 이동"}" ${isLocked ? "disabled" : ""}>
-                      ${metrics
-                        .map((gm, idx) => {
-                          const targetLocked = idx !== gIdx && isGroupLocked(idx);
-                          return `<option value="${idx}" ${idx === gIdx ? "selected" : ""} ${targetLocked ? "disabled" : ""}>${escapeHtml(gm.name)}${targetLocked ? " (잠금)" : ""}</option>`;
-                        })
-                        .join("")}
+                      ${moveSelectOptionsHtml}
                     </select>
                     <button type="button" class="quick-exclude-btn w-7 h-7 rounded-md hover:bg-rose-100 text-slate-400 hover:text-rose-600 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400 flex items-center justify-center text-base font-bold transition" data-member-id="${escapeHtml(m.id)}" data-from-group="${gIdx}" title="${isLocked ? "잠긴 조의 인원은 제외할 수 없습니다" : "조 편성에서 제외"}" ${isLocked ? "disabled" : ""}>×</button>
                   </div>
@@ -861,7 +898,7 @@ function renderGroupingStudio() {
                   <span>${mInfo.avgAge !== null ? `${mInfo.avgAge.toFixed(1)}세` : "나이 -"} · 겹침 ${mInfo.overlapPairs}</span>
                 </div>
               </div>
-              <div class="p-2.5 space-y-2 flex-1 min-h-[180px]">
+              <div class="group-members-container p-2.5 space-y-2 flex-1 min-h-[180px]">
                 ${cardsHtml || '<div class="text-center text-xs text-slate-400 py-8">여기로 인원을 드래그하세요</div>'}
               </div>
             </div>
@@ -914,7 +951,7 @@ function wireBoardInteractions(board, metrics) {
         renderGroupingStudio();
         return;
       }
-      state.board.groupNames[idx] = inp.value.trim() || `새 ${idx + 1}조`;
+      state.board.groupNames[idx] = inp.value.trim() || `${idx + 1}조`;
       state.hasUnsavedChanges = true;
       renderGroupingStudio();
     });
@@ -1152,7 +1189,7 @@ function includeMemberToGrouping(memberId, targetGroupIdx = null) {
     state.board.groups[dest].push(memberId);
     sortGroupWithLeaderFirst(dest);
     state.hasUnsavedChanges = true;
-    const gName = state.board.groupNames[dest] || `새 ${dest + 1}조`;
+    const gName = state.board.groupNames[dest] || `${dest + 1}조`;
     if (member) showToast(`${member.name}님을 ${gName}에 포함했습니다.`);
   } else {
     state.board.excludedIds.delete(memberId);
@@ -1222,7 +1259,7 @@ async function runAutoGrouping() {
     }));
     groupNamesPayload = Array.from(
       { length: k },
-      (_, i) => state.board.groupNames[i] || `새 ${i + 1}조`
+      (_, i) => state.board.groupNames[i] || `${i + 1}조`
     );
     const nextLockedLeaders = {};
     for (const idx of sortedLockedIdx) {
@@ -1277,7 +1314,81 @@ async function runAutoGrouping() {
   }
 }
 
-async function saveManualGrouping() {
+function computeNextGroupingVersionClient(groupingsDesc, nextNumGroups) {
+  const chronological = [...(groupingsDesc || [])].reverse();
+  let major = 0;
+  let minor = 0;
+  let prevNumGroups = null;
+
+  for (const g of chronological) {
+    const n = g?.num_groups;
+    if (!Number.isInteger(n) || n < 1) continue;
+    if (prevNumGroups === null) {
+      major = 1;
+      minor = 1;
+    } else if (n !== prevNumGroups) {
+      major += 1;
+      minor = 1;
+    } else {
+      minor += 1;
+    }
+    prevNumGroups = n;
+  }
+
+  if (prevNumGroups === null) {
+    return { major: 1, minor: 1 };
+  }
+  if (nextNumGroups !== prevNumGroups) {
+    return { major: major + 1, minor: 1 };
+  }
+  return { major, minor: minor + 1 };
+}
+
+function formatDefaultGroupingTitleClient(version, numGroups, date = new Date()) {
+  const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const ts = `${pad2(kst.getUTCMonth() + 1)}_${pad2(kst.getUTCDate())}_${pad2(kst.getUTCHours())}${pad2(kst.getUTCMinutes())}${pad2(kst.getUTCSeconds())}`;
+  return `V${version.major}.${version.minor}_${numGroups}개조_(${ts})`;
+}
+
+let saveVersionDefaultPreview = "";
+
+function updateSaveVersionPreview() {
+  const input = document.getElementById("saveVersionTitleInput");
+  const preview = document.getElementById("saveVersionPreviewText");
+  if (!preview) return;
+  const typed = (input?.value || "").trim();
+  preview.textContent = typed || saveVersionDefaultPreview;
+}
+
+function openSaveVersionModal() {
+  if (!state.currentGrouping) return;
+  const modal = document.getElementById("saveVersionModal");
+  const input = document.getElementById("saveVersionTitleInput");
+  const version = computeNextGroupingVersionClient(state.groupings, state.board.numGroups);
+  saveVersionDefaultPreview = formatDefaultGroupingTitleClient(version, state.board.numGroups);
+
+  if (input) {
+    input.value = "";
+    input.placeholder = `미입력 시: ${saveVersionDefaultPreview}`;
+  }
+  updateSaveVersionPreview();
+
+  modal?.classList.remove("hidden");
+  modal?.classList.add("flex");
+  if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+  }
+  setTimeout(() => input?.focus(), 0);
+}
+
+function closeSaveVersionModal() {
+  const modal = document.getElementById("saveVersionModal");
+  modal?.classList.add("hidden");
+  modal?.classList.remove("flex");
+}
+
+async function saveManualGrouping(customTitle = "") {
   if (!state.currentGrouping) return;
 
   const assignments = [];
@@ -1301,33 +1412,42 @@ async function saveManualGrouping() {
   }
 
   const btn = document.getElementById("btnSaveManualGrouping");
+  const confirmBtn = document.getElementById("btnConfirmSaveVersion");
   if (btn) btn.disabled = true;
+  if (confirmBtn) confirmBtn.disabled = true;
 
   try {
-    const res = await apiFetch(
-      `/api/groupings/${encodeURIComponent(state.currentGrouping.id)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          group_names: state.board.groupNames,
-          assignments,
-          locked_groups: lockedGroups,
-          leaders: leadersPayload,
-        }),
-      }
-    );
+    const trimmedTitle = String(customTitle || "").trim();
+    const reqBody = {
+      num_groups: state.board.numGroups,
+      group_names: state.board.groupNames,
+      assignments,
+      locked_groups: lockedGroups,
+      leaders: leadersPayload,
+      criteria: state.board.criteria,
+      source_grouping_id: state.currentGrouping.id,
+      ...(trimmedTitle ? { title: trimmedTitle } : {}),
+    };
 
+    const res = await apiFetch("/api/groupings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reqBody),
+    });
+
+    closeSaveVersionModal();
     state.currentGrouping = res.grouping;
     const groupingsRes = await apiFetch("/api/groupings");
     state.groupings = groupingsRes.groupings || [];
     syncBoardFromGrouping(state.currentGrouping);
     await refreshPrevPairsSet();
     renderGroupingStudio();
-    showToast("수동 조정 결과를 Cloudflare D1에 저장했습니다.");
+    const savedLabel = res.grouping?.title || "새 버전";
+    showToast(`'${savedLabel}' 버전으로 롤백 이력에 저장했습니다.`);
   } catch (err) {
     showToast(err.message || "저장 중 오류가 발생했습니다.");
   } finally {
+    if (confirmBtn) confirmBtn.disabled = false;
     renderSaveButtonState();
   }
 }
@@ -1613,7 +1733,7 @@ async function applyRosterModal() {
     if (unplacedDueToLocks > 0) {
       showToast(`🔒 모든 조가 잠겨 있어 ${unplacedDueToLocks}명을 조에 배치하지 못했습니다.`);
     } else {
-      showToast("포함·제외 인원 설정을 반영했습니다.");
+      showToast("인원 추가·제외 설정을 반영했습니다.");
     }
   } catch (err) {
     showToast(err.message || "인원 설정 저장에 실패했습니다.");
@@ -1756,6 +1876,7 @@ const STORAGE_KEYS = {
   appsScriptDemographicsUrl: "mq1_apps_script_url_demographics",
   appsScriptLastSync: "mq1_apps_script_last_sync",
   fontScales: "mq1_font_scale_settings",
+  boardLayout: "mq1_board_layout_settings",
   highlightCanLead: "mq1_highlight_can_lead",
 };
 
@@ -2478,6 +2599,144 @@ function initAppsScriptSettingsUI() {
 }
 
 // ============================================================================
+// Board Layout Settings (Settings Drawer: Compact 2-Col Chip & Custom Drag Controls)
+// ============================================================================
+
+const DEFAULT_BOARD_LAYOUT = {
+  compactChip: false,
+  customLayout: false,
+  sideMargin: 64,
+  cardWidth: 180,
+  singleRow: false,
+};
+
+function sanitizeBoardLayout(raw) {
+  const next = { ...DEFAULT_BOARD_LAYOUT };
+  if (raw && typeof raw === "object") {
+    if (raw.compactChip !== undefined) next.compactChip = Boolean(raw.compactChip);
+    if (raw.customLayout !== undefined) next.customLayout = Boolean(raw.customLayout);
+    if (raw.singleRow !== undefined) next.singleRow = Boolean(raw.singleRow);
+    if (raw.sideMargin !== undefined) {
+      const n = Number(raw.sideMargin);
+      if (Number.isFinite(n)) next.sideMargin = Math.min(240, Math.max(16, Math.round(n)));
+    }
+    if (raw.cardWidth !== undefined) {
+      const n = Number(raw.cardWidth);
+      if (Number.isFinite(n)) next.cardWidth = Math.min(360, Math.max(130, Math.round(n)));
+    }
+  }
+  return next;
+}
+
+function loadBoardLayoutSettings() {
+  const raw = loadLocalStorage(STORAGE_KEYS.boardLayout);
+  if (!raw) return { ...DEFAULT_BOARD_LAYOUT };
+  try {
+    return sanitizeBoardLayout(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_BOARD_LAYOUT };
+  }
+}
+
+function saveBoardLayoutSettings(cfg) {
+  saveLocalStorage(STORAGE_KEYS.boardLayout, JSON.stringify(cfg));
+}
+
+function syncBoardLayoutClasses() {
+  const mainEl = document.getElementById("studioMainContainer");
+  const board = document.getElementById("groupingBoard");
+  const cfg = state.boardLayout || DEFAULT_BOARD_LAYOUT;
+  const rootStyle = document.documentElement.style;
+
+  const useWide = Boolean(cfg.compactChip || cfg.customLayout);
+  const effectiveMargin = cfg.customLayout ? cfg.sideMargin : 64;
+  rootStyle.setProperty("--board-side-margin", `${effectiveMargin}px`);
+  rootStyle.setProperty("--board-card-width", `${cfg.cardWidth}px`);
+
+  if (mainEl) {
+    mainEl.classList.toggle("is-board-wide-layout", useWide);
+  }
+  if (board) {
+    const hasGroups = board.dataset.hasGroups === "true";
+    board.classList.toggle("is-compact-chip", hasGroups && cfg.compactChip);
+    board.classList.toggle("is-custom-width", hasGroups && cfg.customLayout);
+    board.classList.toggle("is-single-row-groups", hasGroups && cfg.customLayout && cfg.singleRow);
+    board.style.setProperty("--board-group-count", String(Math.max(1, state.board.numGroups || 4)));
+  }
+}
+
+function applyBoardLayoutSettings(nextCfg, { persist = true, rerenderBoard = true } = {}) {
+  const sanitized = sanitizeBoardLayout(nextCfg);
+  const prevCompact = Boolean(state.boardLayout?.compactChip);
+  state.boardLayout = sanitized;
+
+  const chkChip = document.getElementById("chkBoardCompactChip");
+  const chkCustom = document.getElementById("chkBoardCustomLayout");
+  const customWrap = document.getElementById("boardCustomLayoutControls");
+  const marginSlider = document.getElementById("boardSideMarginSlider");
+  const marginVal = document.getElementById("boardSideMarginVal");
+  const widthSlider = document.getElementById("boardCardWidthSlider");
+  const widthVal = document.getElementById("boardCardWidthVal");
+  const chkSingleRow = document.getElementById("chkBoardSingleRow");
+  const badge = document.getElementById("boardLayoutStatusBadge");
+
+  if (chkChip) chkChip.checked = sanitized.compactChip;
+  if (chkCustom) chkCustom.checked = sanitized.customLayout;
+  if (customWrap) customWrap.classList.toggle("hidden", !sanitized.customLayout);
+  if (marginSlider) marginSlider.value = String(sanitized.sideMargin);
+  if (marginVal) marginVal.textContent = `${sanitized.sideMargin}px`;
+  if (widthSlider) widthSlider.value = String(sanitized.cardWidth);
+  if (widthVal) widthVal.textContent = `${sanitized.cardWidth}px`;
+  if (chkSingleRow) chkSingleRow.checked = sanitized.singleRow;
+
+  if (badge) {
+    if (sanitized.compactChip && sanitized.customLayout) {
+      badge.textContent = "2열 · 직접 조절";
+      badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECF4FA] text-[#254E73]";
+    } else if (sanitized.compactChip) {
+      badge.textContent = "2열 칩형";
+      badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECF4FA] text-[#254E73]";
+    } else if (sanitized.customLayout) {
+      badge.textContent = "직접 조절";
+      badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECF4FA] text-[#254E73]";
+    } else {
+      badge.textContent = "기본형";
+      badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500";
+    }
+  }
+
+  if (persist) {
+    saveBoardLayoutSettings(sanitized);
+  }
+
+  if (rerenderBoard && prevCompact !== sanitized.compactChip) {
+    renderGroupingStudio();
+  } else {
+    syncBoardLayoutClasses();
+  }
+}
+
+function toggleBoardLayoutSection(forceOpen = null) {
+  const btn = document.getElementById("btnToggleBoardLayoutSection");
+  const body = document.getElementById("boardLayoutSectionBody");
+  if (!btn || !body) return;
+  const isCurrentlyOpen = !body.classList.contains("hidden");
+  const nextOpen = forceOpen === null ? !isCurrentlyOpen : Boolean(forceOpen);
+  body.classList.toggle("hidden", !nextOpen);
+  btn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+}
+
+function resetBoardLayoutSettings() {
+  applyBoardLayoutSettings(DEFAULT_BOARD_LAYOUT, { persist: true, rerenderBoard: true });
+  showToast("보드 화면 구성을 기본값으로 초기화했습니다.");
+}
+
+function initBoardLayoutSettingsUI() {
+  const saved = loadBoardLayoutSettings();
+  applyBoardLayoutSettings(saved, { persist: false, rerenderBoard: false });
+}
+
+// ============================================================================
 // Font Size Settings (Settings Drawer)
 // ============================================================================
 
@@ -2679,7 +2938,7 @@ function renderLeaderSettingsUI() {
     } else {
       const optGroupsHtml = state.board.groups
         .map((memberIds, gIdx) => {
-          const gName = state.board.groupNames[gIdx] || `새 ${gIdx + 1}조`;
+          const gName = state.board.groupNames[gIdx] || `${gIdx + 1}조`;
           const locked = isGroupLocked(gIdx);
           if (memberIds.length === 0) return "";
           const optionsHtml = memberIds
@@ -2717,7 +2976,7 @@ function renderLeaderSettingsUI() {
     } else {
       perGroupList.innerHTML = state.board.groups
         .map((memberIds, gIdx) => {
-          const gName = state.board.groupNames[gIdx] || `새 ${gIdx + 1}조`;
+          const gName = state.board.groupNames[gIdx] || `${gIdx + 1}조`;
           const locked = isGroupLocked(gIdx);
           const currentLeaderId = state.board.leaders.get(gIdx) || "";
           const optionsHtml = memberIds
@@ -3097,6 +3356,7 @@ async function resetAllStudioData() {
     closeAppsScriptImportPanel();
 
     applyFontScales({ ...DEFAULT_FONT_SCALES }, { persist: false });
+    applyBoardLayoutSettings({ ...DEFAULT_BOARD_LAYOUT }, { persist: false, rerenderBoard: false });
     syncBoardFromGrouping(null);
     renderAppsScriptSettingsState();
     renderGroupingStudio();
@@ -3122,7 +3382,7 @@ async function copyGroupingText() {
   const memberMap = getMemberMap();
   const lines = state.board.groups.map((ids, idx) => {
     sortGroupWithLeaderFirst(idx);
-    const gName = state.board.groupNames[idx] || `새 ${idx + 1}조`;
+    const gName = state.board.groupNames[idx] || `${idx + 1}조`;
     const names = state.board.groups[idx]
       .map((id) => {
         const m = memberMap.get(id);
@@ -3152,7 +3412,7 @@ function exportGroupingResultXlsx() {
   const rows = [];
   state.board.groups.forEach((ids, idx) => {
     sortGroupWithLeaderFirst(idx);
-    const gName = state.board.groupNames[idx] || `새 ${idx + 1}조`;
+    const gName = state.board.groupNames[idx] || `${idx + 1}조`;
     for (const id of state.board.groups[idx]) {
       const m = memberMap.get(id);
       if (!m) continue;
@@ -3231,7 +3491,7 @@ function downloadGroupingBoardImage() {
     sortGroupWithLeaderFirst(gIdx);
     const theme = GROUP_HEADER_THEMES[gIdx % GROUP_HEADER_THEMES.length];
     return {
-      name: state.board.groupNames[gIdx] || `새 ${gIdx + 1}조`,
+      name: state.board.groupNames[gIdx] || `${gIdx + 1}조`,
       members: state.board.groups[gIdx]
         .map((id) => memberMap.get(id)?.name)
         .filter((n) => typeof n === "string" && n.length > 0),
@@ -3371,7 +3631,22 @@ function bindEvents() {
   document.getElementById("uploadForm")?.addEventListener("submit", handleUploadSubmit);
 
   document.getElementById("btnRunAutoGroup")?.addEventListener("click", runAutoGrouping);
-  document.getElementById("btnSaveManualGrouping")?.addEventListener("click", saveManualGrouping);
+  document.getElementById("btnSaveManualGrouping")?.addEventListener("click", openSaveVersionModal);
+  document.getElementById("btnCloseSaveVersionModal")?.addEventListener("click", closeSaveVersionModal);
+  document.getElementById("btnCancelSaveVersionModal")?.addEventListener("click", closeSaveVersionModal);
+  document.getElementById("saveVersionModal")?.addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) {
+      closeSaveVersionModal();
+    }
+  });
+  document
+    .getElementById("saveVersionTitleInput")
+    ?.addEventListener("input", updateSaveVersionPreview);
+  document.getElementById("saveVersionForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const titleVal = document.getElementById("saveVersionTitleInput")?.value || "";
+    saveManualGrouping(titleVal);
+  });
   document.getElementById("btnCopyGrouping")?.addEventListener("click", copyGroupingText);
   document.getElementById("btnExportGroupingXlsx")?.addEventListener("click", exportGroupingResultXlsx);
   document.getElementById("btnResetAllData")?.addEventListener("click", resetAllStudioData);
@@ -3505,6 +3780,11 @@ function bindEvents() {
   document.getElementById("settingsDrawerBackdrop")?.addEventListener("click", closeSettingsDrawer);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    const saveModal = document.getElementById("saveVersionModal");
+    if (saveModal && !saveModal.classList.contains("hidden")) {
+      closeSaveVersionModal();
+      return;
+    }
     if (deployGuideLightboxOpen) {
       closeDeployGuideLightbox();
       return;
@@ -3604,6 +3884,60 @@ function bindEvents() {
     }
   });
 
+  // Board Layout Settings UI
+  document
+    .getElementById("btnToggleBoardLayoutSection")
+    ?.addEventListener("click", () => toggleBoardLayoutSection());
+
+  document.getElementById("chkBoardCompactChip")?.addEventListener("change", (e) => {
+    const enabled = Boolean(e.target.checked);
+    applyBoardLayoutSettings(
+      { ...state.boardLayout, compactChip: enabled },
+      { persist: true, rerenderBoard: true }
+    );
+    showToast(
+      enabled
+        ? "한눈에 보기(2열 칩형) 모드를 켰습니다."
+        : "한눈에 보기(2열 칩형) 모드를 껐습니다."
+    );
+  });
+
+  document.getElementById("chkBoardCustomLayout")?.addEventListener("change", (e) => {
+    const enabled = Boolean(e.target.checked);
+    applyBoardLayoutSettings(
+      { ...state.boardLayout, customLayout: enabled },
+      { persist: true, rerenderBoard: false }
+    );
+    showToast(
+      enabled
+        ? "여백·블록 폭 직접 조절을 활성화했습니다."
+        : "여백·블록 폭 직접 조절을 비활성화했습니다."
+    );
+  });
+
+  document.getElementById("boardSideMarginSlider")?.addEventListener("input", (e) => {
+    applyBoardLayoutSettings(
+      { ...state.boardLayout, sideMargin: Number(e.target.value) },
+      { persist: true, rerenderBoard: false }
+    );
+  });
+
+  document.getElementById("boardCardWidthSlider")?.addEventListener("input", (e) => {
+    applyBoardLayoutSettings(
+      { ...state.boardLayout, cardWidth: Number(e.target.value) },
+      { persist: true, rerenderBoard: false }
+    );
+  });
+
+  document.getElementById("chkBoardSingleRow")?.addEventListener("change", (e) => {
+    applyBoardLayoutSettings(
+      { ...state.boardLayout, singleRow: Boolean(e.target.checked) },
+      { persist: true, rerenderBoard: false }
+    );
+  });
+
+  document.getElementById("btnResetBoardLayout")?.addEventListener("click", resetBoardLayoutSettings);
+
   // Font Size Settings UI
   document
     .getElementById("btnToggleFontSizeSection")
@@ -3652,6 +3986,7 @@ function bindEvents() {
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   initAppsScriptSettingsUI();
+  initBoardLayoutSettingsUI();
   initFontSizeSettingsUI();
   initLeaderSettingsUI();
   if (typeof lucide !== "undefined") {

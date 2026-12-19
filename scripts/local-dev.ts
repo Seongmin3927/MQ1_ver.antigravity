@@ -13,7 +13,10 @@ import {
   onRequestDelete as memberDelete,
 } from "../functions/api/members/[id].ts";
 import { onRequestPost as demographicsBatchPost } from "../functions/api/members/demographics-batch.ts";
-import { onRequestGet as groupingsGet } from "../functions/api/groupings.ts";
+import {
+  onRequestGet as groupingsGet,
+  onRequestPost as groupingsPost,
+} from "../functions/api/groupings.ts";
 import { onRequestGet as groupingsLatestGet } from "../functions/api/groupings/latest.ts";
 import { onRequestPost as groupingsAutoPost } from "../functions/api/groupings/auto.ts";
 import {
@@ -94,6 +97,8 @@ async function dispatchApi(request: Request, env: Env): Promise<Response> {
     }
   } else if (pathname === "/api/groupings" && method === "GET") {
     handler = groupingsGet;
+  } else if (pathname === "/api/groupings" && method === "POST") {
+    handler = groupingsPost;
   } else if (pathname === "/api/groupings/latest" && method === "GET") {
     handler = groupingsLatestGet;
   } else if (pathname === "/api/groupings/auto" && method === "POST") {

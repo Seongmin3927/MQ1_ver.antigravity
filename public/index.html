@@ -34,7 +34,7 @@
       <div class="flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1.5 bg-[#254E73] px-2.5 py-1 rounded-lg border border-white/15">
           <i data-lucide="history" class="w-3.5 h-3.5 text-blue-200 shrink-0"></i>
-          <select id="historySelect" aria-label="저장된 편성 이력" class="bg-transparent text-xs sm:text-sm font-medium text-white focus:outline-none max-w-[200px] sm:max-w-[240px]">
+          <select id="historySelect" aria-label="저장된 편성 이력" class="bg-transparent text-xs sm:text-sm font-medium text-white focus:outline-none max-w-[230px] sm:max-w-[280px]">
             <option value="" class="text-slate-800">저장된 편성 이력 없음</option>
           </select>
           <button id="btnDeleteGrouping" type="button" title="선택된 편성 삭제" class="hidden p-1 rounded hover:bg-rose-500/30 text-blue-200 hover:text-white transition">
@@ -56,7 +56,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 mt-5 space-y-5">
+  <main id="studioMainContainer" class="max-w-[1440px] mx-auto px-4 sm:px-6 mt-5 space-y-5 transition-[padding,max-width] duration-150">
 
     <!-- Empty State Guide Banner (shown when 0 members in D1) -->
     <section id="emptyStateCard" class="hidden bg-white rounded-xl shadow-sm border border-[#D8E2EC] p-6 sm:p-8 text-center space-y-3">
@@ -86,7 +86,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <h2 class="fs-title-section text-sm sm:text-base font-bold flex items-center gap-1.5">
               <span>🔀</span>
-              <span>다음 해 조 편성 스튜디오</span>
+              <span>내년 조 편성 스튜디오</span>
             </h2>
             <span id="groupingTargetBadge" class="fs-metrics-inline text-[11px] px-2 py-0.5 rounded-full bg-white/15 font-medium">대상 0명 (제외 0명)</span>
           </div>
@@ -143,7 +143,7 @@
 
             <button id="btnOpenRosterModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-[#254E73] border border-[#BFD4E6] text-xs font-semibold shadow-sm transition">
               <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-              <span>포함·제외 인원</span>
+              <span>인원 추가·제외</span>
               <span id="rosterBtnCount" class="px-1.5 py-0.5 rounded bg-[#ECF4FA] text-[11px] font-bold">0</span>
             </button>
 
@@ -187,7 +187,7 @@
               미저장 변경사항
             </span>
           </div>
-          <span id="groupingOverlapTotal" class="fs-metrics-inline text-xs font-semibold text-[#254E73]">기존 조 겹침 쌍 합계: 0쌍</span>
+          <span id="groupingOverlapTotal" class="fs-metrics-inline text-xs font-semibold text-[#254E73]">이전 조 겹침 쌍 합계: 0쌍</span>
         </div>
         <div class="overflow-x-auto flex-1">
           <table id="tableGroupingSummary" class="table-sheet text-center"></table>
@@ -287,7 +287,7 @@
       <div class="bg-[#2F618C] text-white px-5 py-4 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <i data-lucide="user-check" class="w-5 h-5"></i>
-          <h3 class="text-base font-bold">조 편성 포함·제외 인원 관리</h3>
+          <h3 class="text-base font-bold">조 편성 구성원 관리</h3>
         </div>
         <button id="btnCloseRosterModal" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -369,7 +369,7 @@
         <table class="table-sheet text-center">
           <thead>
             <tr class="bg-[#254E73] text-white font-bold">
-              <th class="w-24">기존 조</th>
+              <th class="w-24">이전 조</th>
               <th class="w-28">이름</th>
               <th class="w-40">성별</th>
               <th class="w-40">나이 또는 출생연도</th>
@@ -385,6 +385,44 @@
         <span id="demoModalSummary" class="text-xs font-semibold text-[#254E73] min-w-0 leading-snug"></span>
         <button id="btnSaveDemoModal" type="button" class="px-4 py-1.5 rounded-lg bg-[#2F618C] hover:bg-[#254E73] text-white text-xs font-bold shrink-0 whitespace-nowrap transition">저장 및 닫기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Save Version Name Modal -->
+  <div id="saveVersionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true" aria-labelledby="saveVersionModalTitle">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden flex flex-col">
+      <div class="bg-[#2F618C] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="save" class="w-5 h-5"></i>
+          <h3 id="saveVersionModalTitle" class="text-base font-bold">현재 조정 버전 저장</h3>
+        </div>
+        <button id="btnCloseSaveVersionModal" type="button" aria-label="저장 창 닫기" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="saveVersionForm" class="p-5 space-y-4">
+        <div class="space-y-1.5">
+          <label for="saveVersionTitleInput" class="block text-xs font-bold text-[#254E73]">버전 이름 (선택)</label>
+          <input id="saveVersionTitleInput" type="text" maxlength="80" autocomplete="off" placeholder="비워두면 기본 양식으로 저장됩니다" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F618C]/30 focus:border-[#2F618C]" />
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            이름을 입력하지 않으면 기본 양식(<code class="px-1 py-0.5 bg-slate-100 rounded text-[#254E73]">V버전_n개조_(월_일_시분초)</code>)으로 상단 롤백 옵션에 새 버전으로 저장됩니다.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#ECF4FA] border border-[#C6DDF0] text-xs text-[#254E73] space-y-1">
+          <div class="font-semibold text-[11px] text-slate-500">롤백 옵션에 표시될 이름</div>
+          <div id="saveVersionPreviewText" class="font-bold text-sm text-[#171B1F] break-all">-</div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200">
+          <button id="btnCancelSaveVersionModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition">취소</button>
+          <button id="btnConfirmSaveVersion" type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2F618C] hover:bg-[#254E73] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span>저장하기</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -590,6 +628,79 @@
               <pre id="appsScriptCodePreview" class="p-2.5 rounded-lg bg-[#171B1F] text-slate-100 text-[10px] leading-relaxed overflow-x-auto max-h-40 font-mono"></pre>
             </div>
           </details>
+          </div>
+        </section>
+
+        <section id="settingsSectionBoardLayout" data-settings-section="board-layout" class="bg-white rounded-xl border border-[#D8E2EC] p-4 shadow-sm">
+          <button id="btnToggleBoardLayoutSection" type="button" aria-expanded="false" aria-controls="boardLayoutSectionBody" class="w-full flex items-center justify-between gap-2 text-left group">
+            <span class="text-sm font-bold text-[#254E73] group-hover:text-[#2F618C] inline-flex items-center gap-1.5 transition">
+              <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
+              <span>보드 화면 구성</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 shrink-0">
+              <span id="boardLayoutStatusBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">기본형</span>
+              <span id="boardLayoutSectionChevron" class="text-xs text-slate-400 transition-transform">▸</span>
+            </span>
+          </button>
+
+          <div id="boardLayoutSectionBody" class="hidden pt-3 mt-3 border-t border-slate-100 space-y-3.5">
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Chrome 100% 화면에서 조편성 보드가 한눈에 들어오도록 카드 밀도와 여백·블록 폭을 조절합니다.
+            </p>
+
+            <!-- Option A: Compact 2-Column Chip View -->
+            <div class="rounded-xl border border-[#BFD4E6] bg-[#F8FBFD] p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="chkBoardCompactChip" class="text-xs font-bold text-[#254E73] cursor-pointer">한눈에 보기 (2열 칩형)</label>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input id="chkBoardCompactChip" type="checkbox" class="sr-only peer" />
+                  <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-[#2F618C] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+                </label>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-snug">
+                각 조 내부를 2열 컴팩트 카드로 배치해 세로 길이를 절반 수준으로 줄입니다. 이동·제외 버튼과 세부 정보는 마우스 오버 시 확인됩니다.
+              </p>
+            </div>
+
+            <!-- Option D: Custom Side Margin & Block Width Drag Sliders -->
+            <div class="rounded-xl border border-[#BFD4E6] bg-[#F8FBFD] p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="chkBoardCustomLayout" class="text-xs font-bold text-[#254E73] cursor-pointer">여백 · 블록 폭 직접 조절</label>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input id="chkBoardCustomLayout" type="checkbox" class="sr-only peer" />
+                  <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-[#2F618C] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+                </label>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-snug">
+                활성화하면 슬라이더 드래그로 스튜디오 좌우 여백과 인물 블록 가로 폭을 원하는 크기로 직접 맞출 수 있습니다.
+              </p>
+
+              <div id="boardCustomLayoutControls" class="hidden pt-2 border-t border-[#D8E2EC] space-y-3">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="boardSideMarginSlider" class="text-xs font-semibold text-slate-700">스튜디오 좌우 여백</label>
+                    <span id="boardSideMarginVal" class="text-[11px] font-bold text-[#254E73] tabular-nums">64px</span>
+                  </div>
+                  <input id="boardSideMarginSlider" type="range" min="16" max="240" step="8" value="64" class="font-scale-slider w-full" />
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="boardCardWidthSlider" class="text-xs font-semibold text-slate-700">인물 블록 가로 폭</label>
+                    <span id="boardCardWidthVal" class="text-[11px] font-bold text-[#254E73] tabular-nums">180px</span>
+                  </div>
+                  <input id="boardCardWidthSlider" type="range" min="130" max="360" step="10" value="180" class="font-scale-slider w-full" />
+                  <div class="text-[10px] text-slate-400">폭을 줄이면 한 조 안에 여러 인물이 가로로 나란히 배치됩니다.</div>
+                </div>
+
+                <label class="flex items-center gap-2 pt-0.5 cursor-pointer">
+                  <input id="chkBoardSingleRow" type="checkbox" class="accent-[#2F618C] w-3.5 h-3.5" />
+                  <span class="text-xs font-semibold text-slate-700">모든 조 가로 1행에 나란히 배치 (5조 이상)</span>
+                </label>
+              </div>
+            </div>
+
+            <button id="btnResetBoardLayout" type="button" class="w-full py-1.5 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">↺ 보드 화면 기본값 초기화</button>
           </div>
         </section>
 
