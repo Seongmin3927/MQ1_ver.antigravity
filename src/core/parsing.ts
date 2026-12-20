@@ -868,9 +868,49 @@ function isSummaryLabel(text: string): boolean {
   return /%|합계|평균|참석률|출석률|비율|요약|총계/.test(text);
 }
 
+function isFractionalRateValue(value: CellValue): boolean {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 && value < 1;
+  }
+  if (typeof value === "string") {
+    return /%$/.test(value.trim());
+  }
+  return false;
+}
+
 function cleanMeetingLabel(value: CellValue): string {
   if (value === null || value === undefined) return "";
   return String(value).replace(/[\r\n]+/g, "").trim();
+}
+
+function computeLastDateBlockCol(row0: CellValue[], maxCols: number): number | null {
+  const dateCols: number[] = [];
+  for (let c = 2; c < maxCols; c++) {
+    const raw = row0[c] === null || row0[c] === undefined ? "" : String(row0[c]).trim();
+    if (!raw || isSummaryLabel(raw)) continue;
+    dateCols.push(c);
+  }
+  if (dateCols.length < 2) return null;
+
+  const gapCounts = new Map<number, number>();
+  for (let i = 1; i < dateCols.length; i++) {
+    const gap = dateCols[i] - dateCols[i - 1];
+    if (gap > 0) {
+      gapCounts.set(gap, (gapCounts.get(gap) ?? 0) + 1);
+    }
+  }
+  if (gapCounts.size === 0) return null;
+
+  let blockWidth = 1;
+  let bestCount = -1;
+  for (const [gap, cnt] of gapCounts.entries()) {
+    if (cnt > bestCount || (cnt === bestCount && gap > blockWidth)) {
+      bestCount = cnt;
+      blockWidth = gap;
+    }
+  }
+
+  return dateCols[dateCols.length - 1] + blockWidth - 1;
 }
 
 function computeAttendanceByMeeting(
@@ -899,18 +939,29 @@ function computeAttendanceByMeeting(
     }
     if (memberRows.length === 0) continue;
 
+    const lastDateBlockCol = computeLastDateBlockCol(row0, maxCols);
+
     for (let c = 2; c < maxCols; c++) {
       const label = cleanMeetingLabel(row1[c]);
       if (!label) continue;
       const topHeader = row0[c] === null || row0[c] === undefined ? "" : String(row0[c]).trim();
       if (isSummaryLabel(label) || isSummaryLabel(topHeader)) continue;
+      // 1행 날짜 블록 범위를 벗어난 무헤더 요약 열 제외
+      if (lastDateBlockCol !== null && c > lastDateBlockCol && !topHeader) continue;
 
       let trues = 0;
+      let hasFractionalRate = false;
       for (const { row } of memberRows) {
+        if (isFractionalRateValue(row[c])) {
+          hasFractionalRate = true;
+          break;
+        }
         if (isTruthyAttendance(row[c])) {
           trues += 1;
         }
       }
+      // 소수(0~1 사이 비율)나 '%' 문자열이 섞인 요약 열 제외
+      if (hasFractionalRate) continue;
       // 실제 진행되지 않은 회차(전원 미출석)는 분모에서 제외
       if (trues === 0) continue;
 

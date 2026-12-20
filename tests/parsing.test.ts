@@ -353,3 +353,34 @@ test("오류 케이스 전종 (.pdf, 구형 .xls, 0바이트, 손상된 PK\\x03\
     (err: unknown) => err instanceof UnsupportedFileError,
   );
 });
+
+test("3모임 출석부에서 1행 날짜 블록 밖의 무헤더 요약 열(100%=1 포함)과 소수/퍼센트 요약 열을 자동 제외", async () => {
+  const membersCsv = "기존조,이름,성별,나이_또는_출생연도\n1조,김철수,남,27\n2조,이영희,여,26\n";
+  // 2개 날짜 블록(1/3, 1/10 — 각 3모임: 주일예배/오후모임/조별모임) +
+  // 우측 무헤더 요약 3열(김철수 100%=1, 이영희 50%=0.5 또는 0% 문자열)
+  const attendanceCsv = [
+    ",,1/3,,,1/10,,,,,",
+    "조이름,조원,주일예배,오후모임,조별모임,주일예배,오후모임,조별모임,주일예배,오후모임,조별모임",
+    "1조,김철수,TRUE,TRUE,TRUE,TRUE,FALSE,FALSE,1,0.5,50.0%",
+    "2조,이영희,FALSE,TRUE,FALSE,TRUE,FALSE,FALSE,0.5,1,0.0%",
+  ].join("\n");
+
+  const merged = await parseAndMerge(
+    encoder.encode(membersCsv),
+    encoder.encode(attendanceCsv),
+    { membersFilename: "m.csv", attendanceFilename: "a.csv" },
+  );
+
+  // 김철수: 주일예배 2/2(1.0), 오후모임 1/1(1.0, 1/10 오후모임 전원 FALSE 미진행 제외), 조별모임 1/1(1.0, 1/10 조별모임 미진행 제외)
+  // 우측 요약 3열이 제외되므로 김철수 sunday_rate=1.0, attendance_rate=1.0
+  const kim = merged.find((m) => m.name === "김철수");
+  assert.ok(kim);
+  assert.equal(kim.sunday_rate, 1);
+  assert.equal(kim.attendance_rate, 1);
+
+  // 이영희: 주일예배 1/2(0.5), 오후모임 1/1(1.0), 조별모임 0/1(0.0) -> 평균 (0.5 + 1.0 + 0.0)/3 = 0.5
+  const lee = merged.find((m) => m.name === "이영희");
+  assert.ok(lee);
+  assert.equal(lee.sunday_rate, 0.5);
+  assert.equal(lee.attendance_rate, 0.5);
+});
