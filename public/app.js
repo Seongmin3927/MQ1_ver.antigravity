@@ -2577,11 +2577,53 @@ function clearAppsScriptSettings() {
   showToast("저장된 Apps Script 연동 URL을 삭제했습니다.");
 }
 
-async function copyAppsScriptCode() {
+async function copyTextSafe(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below for Safari / file:// non-secure contexts
+    }
+  }
   try {
-    await navigator.clipboard.writeText(APPS_SCRIPT_CODE_TEMPLATE);
-    showToast("Code.gs 코드를 클립보드에 복사했습니다.");
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return Boolean(ok);
   } catch {
+    return false;
+  }
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Delay revokeObjectURL so macOS/iOS Safari finishes initiating the download
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+async function copyAppsScriptCode() {
+  const ok = await copyTextSafe(APPS_SCRIPT_CODE_TEMPLATE);
+  if (ok) {
+    showToast("Code.gs 코드를 클립보드에 복사했습니다.");
+  } else {
     showToast("클립보드 복사에 실패했습니다. 코드 상자에서 직접 복사해 주세요.");
   }
 }
@@ -3159,11 +3201,7 @@ function downloadDemoTemplateXlsx() {
     ...rows.map((r) => `${r.기존조},${r.이름},${r.성별},${r.나이_또는_출생연도},${r.조장가능}`),
   ].join("\n");
   const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "청년부_성별나이_양식.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
+  triggerBlobDownload(blob, "청년부_성별나이_양식.csv");
   showToast("성별·나이 입력용 CSV 양식을 다운로드했습니다.");
 }
 
@@ -3394,10 +3432,10 @@ async function copyGroupingText() {
   });
   const text = lines.join("\n\n");
 
-  try {
-    await navigator.clipboard.writeText(text);
+  const ok = await copyTextSafe(text);
+  if (ok) {
     showToast("조 편성 결과를 클립보드에 복사했습니다.");
-  } catch {
+  } else {
     showToast("클립보드 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.");
   }
 }
@@ -3444,11 +3482,7 @@ function exportGroupingResultXlsx() {
     ...rows.map((r) => `${r.기존조},${r.이름},${r.성별},${r.나이_또는_출생연도},${r.조장가능}`),
   ].join("\n");
   const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "청년부_조편성_결과.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
+  triggerBlobDownload(blob, "청년부_조편성_결과.csv");
   showToast("조 편성 결과를 CSV 파일로 저장했습니다.");
 }
 
